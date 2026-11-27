@@ -272,11 +272,12 @@ export const CourseProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       .replace(/[\u0300-\u036f]/g, '')
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/(^-|-$)/g, '');
-    const { data: created, error } = await client.from('courses').insert({
+    const slug = `${slugBase}-${crypto.randomUUID().slice(0, 8)}`;
+    const { error: insertError } = await client.from('courses').insert({
       teacher_id: user.id,
       category_id: category.id,
       title: course.title,
-      slug: `${slugBase}-${crypto.randomUUID().slice(0, 8)}`,
+      slug,
       subtitle: course.subtitle,
       description: course.description,
       level: course.level,
@@ -285,8 +286,15 @@ export const CourseProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       price: course.price,
       original_price: course.price,
       status: 'draft',
-    }).select('id, created_at').single();
-    if (error) throw new Error(getErrorMessage(error));
+    });
+    if (insertError) throw new Error(getErrorMessage(insertError));
+
+    const { data: created, error: selectError } = await client
+      .from('courses')
+      .select('id, created_at')
+      .eq('slug', slug)
+      .single();
+    if (selectError || !created) throw new Error(getErrorMessage(selectError || new Error('Gagal mengambil data draf kursus.')));
 
     const createdCourse: InstructorCourse = { ...course, id: created.id, createdAt: created.created_at, status: 'Draft' };
     setInstructorCourses((current) => [createdCourse, ...current]);
