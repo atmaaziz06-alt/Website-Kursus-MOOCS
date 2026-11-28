@@ -1,13 +1,15 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Bookmark, CheckCircle2, Download, Play, Save } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import rehypeSanitize from 'rehype-sanitize';
 import { Button, Card } from '../../components/ui';
+import { InteractiveLessonBlocks } from '../../components/learn/InteractiveLessonBlocks';
 import { useAuth } from '../../context/AuthContext';
 import { useCourses } from '../../context/CourseContext';
 import { getErrorMessage } from '../../lib/errors';
 import { requireSupabase } from '../../lib/supabase';
+import { parseInteractiveLesson } from '../../utils/interactiveLesson';
 import { getLessonFileKind, getVideoEmbedUrl } from '../../utils/lessonMedia';
 
 type LessonView = {
@@ -38,10 +40,17 @@ export const LessonLearnPage: React.FC<{ previewMode?: boolean }> = ({ previewMo
   const [signedFileUrl, setSignedFileUrl] = useState('');
   const [note, setNote] = useState<LessonNote>({ note: '', is_bookmarked: false, sandbox_code: '' });
   const [isCompleted, setIsCompleted] = useState(false);
+  const [passedQuizIds, setPassedQuizIds] = useState<Set<string>>(new Set());
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [hasScrolledToBottom, setHasScrolledToBottom] = useState(false);
+  const [openedCards, setOpenedCards] = useState<Set<string>>(new Set());
+  const [checkedItems, setCheckedItems] = useState<Set<string>>(new Set());
+  const [quickCheckPassed, setQuickCheckPassed] = useState(false);
+  const bottomSentinelRef = useRef<HTMLDivElement | null>(null);
+  const autoCompletedLessonRef = useRef<string | null>(null);
 
   const loadLesson = useCallback(async () => {
     if (!previewMode && !user) throw new Error('Silakan masuk dengan akun peserta untuk mengakses materi.');
@@ -112,6 +121,17 @@ export const LessonLearnPage: React.FC<{ previewMode?: boolean }> = ({ previewMo
       };
       loadedCompleted = Boolean(progressResult.data);
       loadedQuizzes = quizzesResult.data ?? [];
+      if (loadedQuizzes.length > 0) {
+        const { data: passedAttempts } = await client.from('quiz_attempts')
+          .select('quiz_id')
+          .eq('student_id', user.id)
+          .eq('status', 'submitted')
+          .eq('passed', true)
+          .in('quiz_id', loadedQuizzes.map((q) => q.id));
+        setPassedQuizIds(new Set((passedAttempts ?? []).map((a) => a.quiz_id)));
+      } else {
+        setPassedQuizIds(new Set());
+      }
     }
 
     let fileUrl = '';
@@ -181,6 +201,74 @@ export const LessonLearnPage: React.FC<{ previewMode?: boolean }> = ({ previewMo
     || ((fileKind === 'pdf' || fileKind === 'image') && signedFileUrl),
   );
 
+  useEffect(() => {
+    setHasScrolledToBottom(false);
+    setOpenedCards(new Set());
+    setCheckedItems(new Set());
+    setQuickCheckPassed(false);
+    setNotice('');
+  }, [lessonId]);
+
+  const parsedInteractive = useMemo(
+    () => parseInteractiveLesson(content?.content),
+    [content?.content],
+  );
+
+  const allCardsOpened = parsedInteractive.flashcards.length === 0
+    || openedCards.size >= parsedInteractive.flashcards.length;
+  const allChecklistDone = parsedInteractive.checklist.length === 0
+    || checkedItems.size >= parsedInteractive.checklist.length;
+  const quickCheckDone = !parsedInteractive.quickCheck || quickCheckPassed;
+  const isReadyForAutoComplete = hasScrolledToBottom && allCardsOpened && allChecklistDone && quickCheckDone;
+
+  useEffect(() => {
+    if (isLoading || !activeLesson) return;
+    const target = bottomSentinelRef.current;
+    if (!target) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setHasScrolledToBottom(true);
+        }
+      },
+      { threshold: 0.1 },
+    );
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [isLoading, activeLesson, lessonId]);
+
+  useEffect(() => {
+    if (
+      previewMode
+      || isLoading
+      || isCompleted
+      || !activeLesson
+      || !isReadyForAutoComplete
+      || autoCompletedLessonRef.current === lessonId
+    ) {
+      return;
+    }
+    autoCompletedLessonRef.current = lessonId;
+    void markLessonCompleted(courseSlug, lessonId)
+      .then(() => {
+        setIsCompleted(true);
+        setNotice('Materi otomatis ditandai selesai oleh sistem.');
+      })
+      .catch((progressError: unknown) => {
+        autoCompletedLessonRef.current = null;
+        setError(progressError instanceof Error ? progressError.message : 'Progres gagal disimpan.');
+      });
+  }, [
+    activeLesson,
+    courseSlug,
+    isCompleted,
+    isLoading,
+    isReadyForAutoComplete,
+    lessonId,
+    markLessonCompleted,
+    previewMode,
+  ]);
+
   const saveNote = async () => {
     if (!user) return;
     setIsSaving(true);
@@ -199,21 +287,6 @@ export const LessonLearnPage: React.FC<{ previewMode?: boolean }> = ({ previewMo
       ? 'Jawaban praktik dan catatan tersimpan.'
       : 'Catatan dan status simpan tersimpan.');
     setIsSaving(false);
-  };
-
-  const markCompleted = async () => {
-    if (isCompleted) return;
-    setIsSaving(true);
-    setError('');
-    try {
-      await markLessonCompleted(courseSlug, lessonId);
-      setIsCompleted(true);
-      setNotice('Progres materi tersimpan.');
-    } catch (progressError) {
-      setError(progressError instanceof Error ? progressError.message : 'Progres gagal disimpan.');
-    } finally {
-      setIsSaving(false);
-    }
   };
 
   if (isLoading) return <Card className="mx-auto my-10 max-w-3xl p-10 text-center text-sm text-slate-500">Memuat materi...</Card>;
@@ -279,11 +352,28 @@ export const LessonLearnPage: React.FC<{ previewMode?: boolean }> = ({ previewMo
             {fileKind === 'image' && signedFileUrl && (
               <img src={signedFileUrl} alt={`Materi ${activeLesson.title}`} className="max-h-[70vh] w-full rounded-xl object-contain" />
             )}
-            {content?.content && (
+            {parsedInteractive.cleanMarkdown && (
               <article className="space-y-3 text-sm leading-7 text-slate-700 [&_a]:font-semibold [&_a]:text-blue [&_a]:underline [&_blockquote]:border-l-4 [&_blockquote]:border-blue [&_blockquote]:pl-4 [&_h1]:text-2xl [&_h1]:font-bold [&_h2]:text-xl [&_h2]:font-bold [&_h3]:text-lg [&_h3]:font-bold [&_li]:ml-5 [&_ol]:list-decimal [&_p]:whitespace-pre-wrap [&_pre]:overflow-x-auto [&_pre]:rounded-lg [&_pre]:bg-slate-900 [&_pre]:p-4 [&_pre]:text-emerald-300 [&_ul]:list-disc">
-                <ReactMarkdown rehypePlugins={[rehypeSanitize]}>{content.content}</ReactMarkdown>
+                <ReactMarkdown rehypePlugins={[rehypeSanitize]}>{parsedInteractive.cleanMarkdown}</ReactMarkdown>
               </article>
             )}
+            <InteractiveLessonBlocks
+              key={lessonId}
+              flashcards={parsedInteractive.flashcards}
+              checklist={parsedInteractive.checklist}
+              quickCheck={parsedInteractive.quickCheck}
+              openedCards={openedCards}
+              checkedItems={checkedItems}
+              quickCheckPassed={quickCheckPassed}
+              onToggleCard={(cardId) => setOpenedCards((prev) => new Set(prev).add(cardId))}
+              onToggleCheck={(itemId) => setCheckedItems((prev) => {
+                const nextSet = new Set(prev);
+                if (nextSet.has(itemId)) nextSet.delete(itemId);
+                else nextSet.add(itemId);
+                return nextSet;
+              })}
+              onQuickCheckPass={() => setQuickCheckPassed(true)}
+            />
             {activeLesson.type === 'lab' && !previewMode && (
               <div className="space-y-3 border-t border-border pt-4">
                 <h2 className="font-bold text-text-heading">Ruang praktik</h2>
@@ -298,19 +388,35 @@ export const LessonLearnPage: React.FC<{ previewMode?: boolean }> = ({ previewMo
                 <p className="mt-3 text-sm">Materi belum memiliki isi.</p>
               </div>
             )}
+            <div ref={bottomSentinelRef} className="h-1 w-full" aria-hidden="true" />
           </div>
         </Card>
 
         <Card className="space-y-4 p-5">
           {quizzes.length > 0 && (
             <section className="space-y-3 border-b border-border pb-4">
-              <h2 className="font-bold text-text-heading">Kuis tersedia</h2>
-              {quizzes.map((quiz) => (
-                <div key={quiz.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-soft-blue/50 p-3">
-                  <span className="text-sm font-semibold text-slate-700">{quiz.title}</span>
-                  <Button variant="navy" size="sm" onClick={() => navigate(`/quiz/${quiz.id}`)}>Mulai kuis</Button>
-                </div>
-              ))}
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="font-bold text-text-heading">Kuis tersedia</h2>
+                <span className="text-xs font-medium text-slate-500">Wajib lulus semua kuis untuk menyelesaikan kursus</span>
+              </div>
+              {quizzes.map((quiz) => {
+                const passed = passedQuizIds.has(quiz.id);
+                return (
+                  <div key={quiz.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-soft-blue/50 p-3">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-sm font-semibold text-slate-700">{quiz.title}</span>
+                      {passed ? (
+                        <span className="rounded-full bg-green-tint px-2 py-0.5 text-xs font-bold text-green">✓ Lulus</span>
+                      ) : (
+                        <span className="rounded-full bg-orange-tint px-2 py-0.5 text-xs font-semibold text-orange-dark">Wajib lulus</span>
+                      )}
+                    </div>
+                    <Button variant={passed ? 'outline' : 'navy'} size="sm" onClick={() => navigate(`/quiz/${quiz.id}`)}>
+                      {passed ? 'Kerjakan ulang' : 'Mulai kuis'}
+                    </Button>
+                  </div>
+                );
+              })}
             </section>
           )}
           {!previewMode && <div className="flex flex-wrap items-center justify-between gap-3">
@@ -334,10 +440,26 @@ export const LessonLearnPage: React.FC<{ previewMode?: boolean }> = ({ previewMo
 
         <Card className="flex flex-wrap items-center justify-between gap-3 p-4">
           {previous ? <Button variant="outline" onClick={() => navigate(`${previewMode ? '/preview' : '/learn'}/${courseSlug}/${previous.id}`)}>← {previous.title}</Button> : <span />}
-          {!previewMode && <Button variant={isCompleted ? 'outline' : 'orange'} disabled={isSaving || isCompleted}
-            onClick={() => void markCompleted()} leftIcon={<CheckCircle2 className="h-4 w-4" />}>
-            {isCompleted ? 'Materi selesai' : 'Tandai selesai'}
-          </Button>}
+          {!previewMode && (
+            <div className={`inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-semibold ${
+              isCompleted
+                ? 'border-green/30 bg-green-tint text-green'
+                : 'border-border bg-slate-50 text-slate-600'
+            }`}>
+              <CheckCircle2 className={`h-4 w-4 ${isCompleted ? 'text-green' : 'text-slate-400'}`} />
+              {isCompleted ? (
+                <span>Materi selesai (otomatis)</span>
+              ) : (
+                <span>
+                  Progres otomatis:{' '}
+                  {!hasScrolledToBottom ? 'gulir ke bawah' : ''}
+                  {!allCardsOpened ? `${!hasScrolledToBottom ? ' · ' : ''}buka kartu (${openedCards.size}/${parsedInteractive.flashcards.length})` : ''}
+                  {!allChecklistDone ? `${!hasScrolledToBottom || !allCardsOpened ? ' · ' : ''}checklist (${checkedItems.size}/${parsedInteractive.checklist.length})` : ''}
+                  {!quickCheckDone ? `${!hasScrolledToBottom || !allCardsOpened || !allChecklistDone ? ' · ' : ''}jawab cek pemahaman` : ''}
+                </span>
+              )}
+            </div>
+          )}
           {next ? <Button variant="navy" onClick={() => navigate(`${previewMode ? '/preview' : '/learn'}/${courseSlug}/${next.id}`)} rightIcon={<ArrowRight className="h-4 w-4" />}>Berikutnya</Button> : <span />}
           {previewMode && <Link to={`/courses/${courseSlug}`} className="text-sm font-bold text-blue hover:underline">Daftar untuk akses semua materi</Link>}
         </Card>

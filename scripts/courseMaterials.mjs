@@ -34,7 +34,22 @@ Kursus ini membawa kamu dari komponen kecil sampai antarmuka daftar buku yang da
 ## Pemanasan
 Bayangkan kartu buku yang berisi judul, penulis, dan status ketersediaan. Tuliskan tiga bagian yang sebaiknya menjadi data, lalu satu bagian yang menjadi perilaku. Di materi praktik nanti, kamu akan mengubah rancangan tersebut menjadi komponen.
 
-Kamu tidak perlu menguasai TypeScript lebih dahulu. Siapkan browser dan editor teks; bila ingin menjalankan contoh, gunakan proyek lokal milikmu.`,
+Kamu tidak perlu menguasai TypeScript lebih dahulu. Siapkan browser dan editor teks; bila ingin menjalankan contoh, gunakan proyek lokal milikmu.
+
+:::flashcards
+- React | Library JavaScript untuk membangun antarmuka dari komponen yang dapat digunakan ulang
+- TypeScript | Superset JavaScript yang menambahkan sistem tipe statis sehingga kesalahan terdeteksi lebih awal
+- Props | Data dari komponen induk ke anak; bersifat read-only dan tidak boleh diubah langsung
+:::
+
+:::quickcheck
+Q: Apa fungsi utama TypeScript dalam proyek React?
+- Menggantikan React sepenuhnya sebagai framework
+* Memeriksa bentuk data dan mendeteksi kesalahan sebelum aplikasi dijalankan
+- Mempercepat render HTML secara otomatis di browser
+- Menghilangkan kebutuhan komponen dalam proyek
+E: TypeScript menambahkan tipe statis sehingga kesalahan seperti salah nama properti terdeteksi saat development, bukan saat runtime.
+:::`,
       },
       {
         stableKey: 'Konsep Inti',
@@ -57,7 +72,22 @@ function BookCard({ book }: BookCardProps) {
 Saat merender array, gunakan \`book.id\` sebagai \`key\`, bukan indeks, agar React dapat mencocokkan item ketika daftar berubah. Untuk form terkontrol, nilai input berasal dari state dan \`onChange\` memperbarui state.
 
 ## Coba pahami
-Jika judul buku berubah dari data server, gunakan props. Jika pengguna mengetik filter, gunakan state. Pisahkan data dari tampilan supaya komponen mudah diuji.`,
+Jika judul buku berubah dari data server, gunakan props. Jika pengguna mengetik filter, gunakan state. Pisahkan data dari tampilan supaya komponen mudah diuji.
+
+:::flashcards
+- State | Nilai dalam komponen yang bisa berubah akibat interaksi; perubahan state memicu render ulang
+- Key | Atribut unik pada setiap item daftar agar React mengenali perubahan dengan efisien
+- Form terkontrol | Input yang nilainya dikendalikan sepenuhnya oleh state React
+:::
+
+:::quickcheck
+Q: Di mana nilai teks pencarian yang diketik pengguna sebaiknya disimpan?
+* Sebagai state pada komponen yang mengelola form
+- Sebagai prop yang diubah langsung dari komponen anak
+- Di dalam nama variabel global di luar komponen
+- Sebagai key pada setiap item daftar
+E: Input berubah karena interaksi pengguna, sehingga nilainya dikelola sebagai state, bukan props.
+:::`,
       },
       {
         stableKey: 'Latihan dan Ringkasan',
@@ -98,7 +128,15 @@ Bangun rancangan komponen untuk menampilkan daftar buku dan memfilter judulnya.
 
 **Hasil yang dikumpulkan:** tipe, potongan komponen, serta satu contoh input dan hasil filter.
 
-**Cek mandiri:** tidak ada \`any\`; props tidak diubah; key berasal dari ID; input pencarian memperbarui hasil. Ruang praktik menyimpan draf jawaban, bukan menjalankan kode.`,
+**Cek mandiri:** tidak ada \`any\`; props tidak diubah; key berasal dari ID; input pencarian memperbarui hasil. Ruang praktik menyimpan draf jawaban, bukan menjalankan kode.
+
+:::checklist
+- Tipe Book sudah didefinisikan dengan field id, title, author, dan available
+- Komponen BookCard menerima props bertipe, tanpa any
+- Daftar dirender dengan map dan key berupa ID stabil
+- State query digunakan untuk memfilter judul tanpa case-sensitive
+- Kasus daftar kosong ditangani dengan pesan yang sesuai
+:::`,
       },
     ],
     questions: [
@@ -136,7 +174,22 @@ Desain produk bukan sekadar membuat layar menarik. Kamu akan berlatih menemukan 
 ## Pemanasan
 Pilih aplikasi yang sering kamu gunakan. Tuliskan satu tugas yang ingin diselesaikan, misalnya memesan makanan. Catat bagian yang membingungkan tanpa langsung mengusulkan solusinya.
 
-Kursus ini dapat dikerjakan dengan kertas dan pena. Untuk uji kegunaan, mintalah satu orang mencoba prototipe tanpa kamu memberi petunjuk.`,
+Kursus ini dapat dikerjakan dengan kertas dan pena. Untuk uji kegunaan, mintalah satu orang mencoba prototipe tanpa kamu memberi petunjuk.
+
+:::flashcards
+- UX Research | Proses mengumpulkan bukti perilaku nyata pengguna untuk mendasari keputusan desain
+- Wireframe | Sketsa struktur halaman yang berfokus pada hierarki informasi dan tindakan utama, bukan estetika
+- Persona | Ringkasan pola perilaku dari data riset; bukan tokoh rekaan pengganti data
+:::
+
+:::quickcheck
+Q: Jenis pertanyaan wawancara mana yang paling tepat dalam riset UX?
+- "Apakah kamu menyukai fitur pencarian ini?"
+* "Ceritakan terakhir kali kamu mencari informasi produk secara online."
+- "Menurutmu fitur apa yang perlu ditambahkan?"
+- "Kalau ada tombol baru, kamu akan memakainya?"
+E: Pertanyaan tentang pengalaman terakhir mengungkap perilaku nyata tanpa mengarahkan atau membuat pengguna menebak masa depan.
+:::`,
       },
       {
         stableKey: 'Konsep Inti',
@@ -145,11 +198,26 @@ Kursus ini dapat dikerjakan dengan kertas dan pena. Untuk uji kegunaan, mintalah
         duration: 18,
         content: `# Mulai dari bukti, bukan asumsi
 
-Wawancara yang baik menanyakan perilaku masa lalu: “Ceritakan terakhir kali kamu…”. Hindari pertanyaan yang mengarahkan atau meminta orang menebak perilaku masa depan. Kelompokkan temuan menjadi kebutuhan dan hambatan; persona hanyalah ringkasan pola, bukan tokoh rekaan yang menggantikan data.
+Wawancara yang baik menanyakan perilaku masa lalu: "Ceritakan terakhir kali kamu…". Hindari pertanyaan yang mengarahkan atau meminta orang menebak perilaku masa depan. Kelompokkan temuan menjadi kebutuhan dan hambatan; persona hanyalah ringkasan pola, bukan tokoh rekaan yang menggantikan data.
 
 Peta alur tugas mencatat tujuan, langkah, titik keputusan, dan kemungkinan gagal. Wireframe berfokus pada hierarki informasi serta tindakan utama. Letakkan tombol utama dekat informasi yang dibutuhkan untuk mengambil keputusan.
 
-Dalam uji kegunaan, berikan skenario dan amati tanpa mengajari. Ukur penyelesaian tugas, waktu, dan titik ragu. Catat kutipan terpisah dari interpretasi. Satu sesi kecil dapat menemukan masalah alur, tetapi jangan menganggapnya sebagai bukti statistik untuk semua pengguna.`,
+Dalam uji kegunaan, berikan skenario dan amati tanpa mengajari. Ukur penyelesaian tugas, waktu, dan titik ragu. Catat kutipan terpisah dari interpretasi. Satu sesi kecil dapat menemukan masalah alur, tetapi jangan menganggapnya sebagai bukti statistik untuk semua pengguna.
+
+:::flashcards
+- Alur tugas | Diagram yang mencatat tujuan, langkah, titik keputusan, dan kemungkinan gagal dari sudut pandang pengguna
+- Uji kegunaan | Metode mengamati pengguna menyelesaikan tugas nyata untuk menemukan hambatan alur
+- Skenario uji | Deskripsi konteks dan tujuan yang diberikan ke peserta uji tanpa menyebut tombol atau langkah spesifik
+:::
+
+:::quickcheck
+Q: Apa yang sebaiknya dilakukan penguji saat peserta mencoba prototipe?
+- Memberi tahu tombol mana yang harus ditekan agar peserta tidak bingung
+- Mengubah skenario di tengah sesi jika peserta tampak kesulitan
+* Mengamati dan mencatat perilaku nyata tanpa mengajari atau menuntun
+- Menyimpulkan masalah desain dari satu orang sebagai representasi semua pengguna
+E: Pengamat perlu melihat perilaku alami; intervensi mengubah data dan membuat temuan tidak valid.
+:::`,
       },
       {
         stableKey: 'Latihan dan Ringkasan',
@@ -186,16 +254,24 @@ Buat rancangan untuk membantu mahasiswa menemukan dan meminjam buku perpustakaan
 1. Tulis pernyataan masalah: pengguna, kebutuhan, dan alasan berdasarkan satu bukti.
 2. Buat alur minimal enam langkah dari pencarian sampai konfirmasi peminjaman.
 3. Gambarkan tiga layar inti dalam bentuk daftar komponen atau sketsa.
-4. Susun satu skenario uji: “Temukan buku X dan simpan untuk dipinjam”.
+4. Susun satu skenario uji: "Temukan buku X dan simpan untuk dipinjam".
 5. Minta satu orang mencoba, lalu catat langkah yang berhasil dan titik ragu.
 
 **Hasil yang dikumpulkan:** pernyataan masalah, alur, wireframe teks, dan dua temuan uji.
 
-**Cek mandiri:** pertanyaan riset tidak mengarahkan; tindakan utama jelas; temuan berasal dari observasi. Ruang praktik menyimpan draf, bukan mengirimnya ke pengajar.`,
+**Cek mandiri:** pertanyaan riset tidak mengarahkan; tindakan utama jelas; temuan berasal dari observasi. Ruang praktik menyimpan draf, bukan mengirimnya ke pengajar.
+
+:::checklist
+- Pernyataan masalah menyebut pengguna, kebutuhan, dan satu bukti pendukung
+- Alur mencakup minimal enam langkah termasuk satu kondisi gagal
+- Tiga layar inti digambarkan dengan tindakan utama yang jelas
+- Skenario uji tidak menyebut nama tombol atau instruksi langkah demi langkah
+- Temuan uji ditulis sebagai observasi, terpisah dari interpretasi
+:::`,
       },
     ],
     questions: [
-      question('Riset pengguna', 'Pertanyaan mana yang paling netral untuk wawancara?', ['“Kamu pasti suka fitur ini, kan?”', '“Ceritakan terakhir kali kamu mencari buku di perpustakaan.”', '“Kalau ada aplikasi baru, kamu akan memakainya?”', '“Menurutmu desain ini bagus?”'], 1, 'Pengalaman terakhir memberi contoh perilaku nyata tanpa mengarahkan jawaban.'),
+      question('Riset pengguna', 'Pertanyaan mana yang paling netral untuk wawancara?', ['"Kamu pasti suka fitur ini, kan?"', '"Ceritakan terakhir kali kamu mencari buku di perpustakaan."', '"Kalau ada aplikasi baru, kamu akan memakainya?"', '"Menurutmu desain ini bagus?"'], 1, 'Pengalaman terakhir memberi contoh perilaku nyata tanpa mengarahkan jawaban.'),
       question('Alur tugas', 'Apa yang perlu ditunjukkan peta alur tugas?', ['Hanya warna dan tipografi', 'Tujuan, langkah, keputusan, dan kemungkinan gagal', 'Hanya daftar halaman final', 'Pendapat desainer tentang pengguna'], 1, 'Alur yang baik menunjukkan perjalanan dan titik keputusan pengguna.'),
       question('Wireframe', 'Apa fokus utama wireframe awal?', ['Hierarki informasi dan tindakan utama', 'Animasi akhir dan bayangan', 'Semua detail visual merek', 'Kode produksi'], 0, 'Wireframe membantu mengevaluasi struktur sebelum detail visual.'),
       question('Uji kegunaan', 'Saat peserta mencoba prototipe, apa tindakan penguji yang tepat?', ['Memberi tahu tombol yang harus ditekan', 'Mengamati dan mencatat tanpa mengajari', 'Mengubah skenario di tengah jalan', 'Menyimpulkan semua pengguna dari satu orang'], 1, 'Pengamat perlu melihat perilaku nyata, bukan menuntun peserta.'),
@@ -229,7 +305,22 @@ Analisis data dimulai dengan pertanyaan yang dapat dijawab, bukan langsung membu
 ## Pemanasan
 Bayangkan tabel transaksi berisi tanggal, kategori, jumlah barang, dan nilai penjualan. Tuliskan satu pertanyaan bisnis yang bisa dijawab dari kolom tersebut dan satu kolom yang perlu diperiksa sebelum menghitung.
 
-Materi menjelaskan pandas; kamu dapat mengetik solusi di ruang praktik atau menjalankannya di notebook lokal.`,
+Materi menjelaskan pandas; kamu dapat mengetik solusi di ruang praktik atau menjalankannya di notebook lokal.
+
+:::flashcards
+- DataFrame | Struktur data tabel dua dimensi di pandas dengan baris dan kolom berlabel
+- Missing value | Nilai yang tidak ada dalam dataset; perlu dipahami maknanya sebelum diputuskan penanganannya
+- Groupby | Operasi pandas untuk membagi data berdasarkan kategori lalu menghitung agregat per kelompok
+:::
+
+:::quickcheck
+Q: Langkah pertama yang tepat saat menerima dataset baru adalah?
+- Langsung membuat grafik distribusi semua kolom
+- Menghapus semua baris yang memiliki nilai kosong
+* Memeriksa struktur, tipe kolom, dan jumlah nilai kosong dengan head(), info(), dan isna()
+- Mengganti semua nilai kosong dengan rata-rata kolom
+E: Pemahaman awal tentang struktur dan kualitas data harus dilakukan sebelum transformasi atau visualisasi apapun.
+:::`,
       },
       {
         stableKey: 'Konsep Inti',
@@ -249,7 +340,22 @@ df.duplicated().sum()
 
 Nilai ekstrem perlu diperiksa ke sumbernya. Median lebih tahan terhadap pencilan daripada rata-rata, tetapi pilihan ringkasan bergantung pada pertanyaan. Gunakan \`groupby\` untuk membandingkan kategori, lalu validasi jumlah baris sebelum dan sesudah transformasi.
 
-Grafik batang cocok untuk membandingkan kategori; garis untuk perubahan waktu. Judul grafik sebaiknya menyampaikan pertanyaan, sumbu diberi satuan, dan kesimpulan tidak mengklaim sebab-akibat dari korelasi saja.`,
+Grafik batang cocok untuk membandingkan kategori; garis untuk perubahan waktu. Judul grafik sebaiknya menyampaikan pertanyaan, sumbu diberi satuan, dan kesimpulan tidak mengklaim sebab-akibat dari korelasi saja.
+
+:::flashcards
+- Median | Nilai tengah dataset setelah diurutkan; lebih tahan terhadap pencilan dibanding rata-rata
+- Pencilan (outlier) | Nilai yang jauh dari sebagian besar data; perlu diperiksa ke sumber sebelum diputuskan
+- Korelasi | Hubungan statistik antara dua variabel; tidak membuktikan sebab-akibat secara langsung
+:::
+
+:::quickcheck
+Q: Mengapa median lebih sering digunakan daripada rata-rata untuk data dengan pencilan ekstrem?
+- Median selalu menghasilkan nilai yang lebih kecil dari rata-rata
+- Median menghapus nilai kosong secara otomatis
+* Median tidak tertarik kuat oleh nilai ekstrem sehingga lebih representatif
+- Median sama dengan total dibagi jumlah baris
+E: Satu nilai ekstrem dapat menarik rata-rata jauh dari sebagian besar data, sedangkan median tetap stabil sebagai nilai tengah.
+:::`,
       },
       {
         stableKey: 'Latihan dan Ringkasan',
@@ -291,7 +397,15 @@ Pakai empat baris contoh pada lembar kerja atau buat tabel serupa dengan minimal
 
 **Hasil yang dikumpulkan:** pertanyaan, langkah pembersihan, tabel ringkasan, dan interpretasi.
 
-**Cek mandiri:** hasil dapat direproduksi; total baris masuk akal; nilai kosong tidak diubah menjadi nol tanpa alasan. Ruang praktik menyimpan draf, tidak menjalankan Python.`,
+**Cek mandiri:** hasil dapat direproduksi; total baris masuk akal; nilai kosong tidak diubah menjadi nol tanpa alasan. Ruang praktik menyimpan draf, tidak menjalankan Python.
+
+:::checklist
+- Pertanyaan analisis ditulis sebelum melihat data secara mendalam
+- Pemeriksaan tipe, nilai kosong, dan duplikasi dilakukan dan dicatat
+- Keputusan pembersihan dijelaskan dengan alasan yang dapat dipertahankan
+- Total per kategori dihitung dan divalidasi jumlah barisnya
+- Insight ditulis dengan batasan klaim sesuai cakupan data
+:::`,
       },
     ],
     questions: [
@@ -329,7 +443,22 @@ Praktik digital marketing menghubungkan tujuan bisnis, audiens, pesan, kanal, da
 ## Pemanasan
 Pilih satu produk lokal. Tuliskan siapa yang paling mungkin membutuhkannya, masalah apa yang diselesaikan, dan satu tindakan yang diharapkan setelah melihat konten.
 
-Latihan dapat dilakukan tanpa membeli iklan. Gunakan data contoh dan jangan memasukkan data pribadi pelanggan ke dalam catatan.`,
+Latihan dapat dilakukan tanpa membeli iklan. Gunakan data contoh dan jangan memasukkan data pribadi pelanggan ke dalam catatan.
+
+:::flashcards
+- Tujuan SMART | Tujuan yang Spesifik, Measurable, Achievable, Relevant, dan Time-bound sehingga dapat dievaluasi
+- UTM | Parameter tambahan pada URL untuk melacak sumber, medium, dan nama kampanye kunjungan
+- CTR | Click-Through Rate: rasio klik terhadap tayangan; mengukur relevansi pesan terhadap audiens
+:::
+
+:::quickcheck
+Q: Komponen apa yang membuat tujuan kampanye dapat dievaluasi secara objektif?
+- Jumlah platform media sosial yang digunakan
+* Target terukur dan tenggat waktu yang jelas
+- Jumlah ide konten tanpa batas
+- Warna dan tipografi brand yang konsisten
+E: Target angka dan tenggat waktu menjadikan kemajuan bisa dibandingkan dengan hasil aktual kampanye.
+:::`,
       },
       {
         stableKey: 'Konsep Inti',
@@ -342,7 +471,22 @@ Tujuan SMART menyebutkan hasil, ukuran, target, relevansi, dan waktu. Segmentasi
 
 Awareness dapat diukur dengan jangkauan yang relevan; kunjungan dengan klik; tindakan akhir dengan konversi. CTR adalah klik dibagi tayangan, sedangkan conversion rate adalah tindakan selesai dibagi jumlah pengunjung atau klik sesuai definisi yang disepakati. Jangan mencampur definisi denominator.
 
-Tambahkan UTM \`source\`, \`medium\`, dan \`campaign\` yang konsisten pada tautan. Kalender konten mencatat tanggal, kanal, format, pesan, CTA, dan metrik. Setelah kampanye, bandingkan hasil dengan target dan catat satu eksperimen lanjutan.`,
+Tambahkan UTM \`source\`, \`medium\`, dan \`campaign\` yang konsisten pada tautan. Kalender konten mencatat tanggal, kanal, format, pesan, CTA, dan metrik. Setelah kampanye, bandingkan hasil dengan target dan catat satu eksperimen lanjutan.
+
+:::flashcards
+- Conversion rate | Tindakan selesai dibagi jumlah pengunjung atau klik; definisi denominator harus konsisten
+- CTA (Call to Action) | Instruksi spesifik yang mendorong audiens melakukan tindakan yang diinginkan
+- Kalender konten | Rencana tertulis berisi tanggal, kanal, format, pesan, CTA, dan metrik per konten
+:::
+
+:::quickcheck
+Q: Apa yang sebaiknya dilakukan jika tayangan kampanye tinggi tetapi klik sangat rendah?
+- Menghentikan semua kampanye dan mengganti platform
+- Menambah frekuensi posting tanpa mengubah pesan
+* Memeriksa kesesuaian pesan, audiens, dan CTA
+- Mengganti semua metrik dengan jumlah tayangan saja
+E: Kesenjangan antara tayangan dan klik menandakan pesan atau CTA kurang relevan bagi audiens yang dijangkau.
+:::`,
       },
       {
         stableKey: 'Latihan dan Ringkasan',
@@ -384,7 +528,15 @@ Rancang kampanye organik untuk memperkenalkan satu produk lokal kepada audiens y
 
 **Hasil yang dikumpulkan:** brief kampanye, tiga baris kalender, caption, UTM, dan satu hipotesis perbaikan.
 
-**Cek mandiri:** target terukur; pesan sesuai audiens; UTM konsisten; metrik tidak disamakan. Ruang praktik menyimpan draf pribadi, bukan mempublikasikan kampanye.`,
+**Cek mandiri:** target terukur; pesan sesuai audiens; UTM konsisten; metrik tidak disamakan. Ruang praktik menyimpan draf pribadi, bukan mempublikasikan kampanye.
+
+:::checklist
+- Tujuan SMART ditulis lengkap dengan target angka dan tenggat tujuh hari
+- Audiens didefinisikan berdasarkan kebutuhan atau perilaku yang dapat diamati
+- Kalender tiga konten berisi tanggal, kanal, format, pesan, dan CTA
+- Satu contoh UTM dibuat dan setiap parameternya dijelaskan
+- Hipotesis perbaikan disiapkan untuk skenario tayangan tinggi–klik rendah
+:::`,
       },
     ],
     questions: [
@@ -422,7 +574,22 @@ Ide bisnis belum menjadi bukti kebutuhan. Kursus ini membantu kamu memilih segme
 ## Pemanasan
 Pilih satu masalah yang pernah kamu lihat. Tuliskan siapa yang mengalaminya, kapan masalah muncul, dan solusi apa yang dipakai sekarang. Jangan mulai dengan daftar fitur.
 
-Tidak perlu membuat perusahaan atau membelanjakan uang. Materi praktik menggunakan hipotesis dan prototipe sederhana.`,
+Tidak perlu membuat perusahaan atau membelanjakan uang. Materi praktik menggunakan hipotesis dan prototipe sederhana.
+
+:::flashcards
+- Hipotesis masalah | Pernyataan yang dapat dibantah tentang masalah yang dialami segmen pelanggan tertentu
+- Proposisi nilai | Penjelasan hasil yang lebih baik yang ditawarkan dibanding alternatif yang digunakan pelanggan saat ini
+- Asumsi berisiko | Keyakinan inti yang jika salah akan membatalkan seluruh model bisnis; harus diuji lebih dulu
+:::
+
+:::quickcheck
+Q: Mengapa pertanyaan "Apakah kamu akan membeli produk ini?" kurang berguna dalam validasi startup?
+- Karena pertanyaan tersebut terlalu mahal untuk dilakukan
+- Karena hanya bisa ditanyakan kepada satu orang
+* Karena jawabannya hipotetis dan tidak mencerminkan perilaku pembelian nyata
+- Karena pelanggan tidak pernah menjawab jujur
+E: Niat yang diungkapkan dalam pertanyaan hipotetis tidak setara dengan keputusan pembelian aktual yang melibatkan uang dan risiko nyata.
+:::`,
       },
       {
         stableKey: 'Konsep Inti',
@@ -431,11 +598,26 @@ Tidak perlu membuat perusahaan atau membelanjakan uang. Materi praktik menggunak
         duration: 18,
         content: `# Temukan bukti kebutuhan
 
-Mulai dari segmen yang sempit agar wawancara dan eksperimen terarah. Tanyakan contoh terbaru: “Kapan terakhir kali masalah ini terjadi?” Gali proses, waktu, biaya, dan solusi saat ini. Hindari pertanyaan “Apakah kamu akan membeli?” karena jawaban hipotetis bukan perilaku pembelian.
+Mulai dari segmen yang sempit agar wawancara dan eksperimen terarah. Tanyakan contoh terbaru: "Kapan terakhir kali masalah ini terjadi?" Gali proses, waktu, biaya, dan solusi saat ini. Hindari pertanyaan "Apakah kamu akan membeli?" karena jawaban hipotetis bukan perilaku pembelian.
 
 Rumusan masalah menyebutkan segmen, kebutuhan, dan konteks. Proposisi nilai menjelaskan hasil yang lebih baik dibanding cara yang digunakan sekarang. Daftar asumsi: siapa pelanggan, seberapa sering masalah terjadi, dan apakah solusi cukup bernilai.
 
-Pilih asumsi paling berisiko lalu uji dengan eksperimen kecil: wawancara, halaman penjelasan, atau prototipe layanan manual. Tentukan metrik dan ambang sebelum melihat hasil. Contoh: jika sedikit dari sepuluh calon pengguna bersedia meluangkan waktu untuk uji coba, ubah hipotesis atau segmennya.`,
+Pilih asumsi paling berisiko lalu uji dengan eksperimen kecil: wawancara, halaman penjelasan, atau prototipe layanan manual. Tentukan metrik dan ambang sebelum melihat hasil. Contoh: jika sedikit dari sepuluh calon pengguna bersedia meluangkan waktu untuk uji coba, ubah hipotesis atau segmennya.
+
+:::flashcards
+- Segmen sempit | Kelompok pelanggan spesifik dengan kebutuhan serupa; membuat temuan lebih mudah ditafsirkan
+- Ambang keputusan | Angka yang ditetapkan sebelum eksperimen untuk menentukan kapan lanjut, ubah, atau berhenti
+- Eksperimen berbiaya rendah | Uji validasi seperti wawancara atau prototipe manual yang tidak memerlukan pembangunan produk penuh
+:::
+
+:::quickcheck
+Q: Kapan ambang keputusan eksperimen sebaiknya ditetapkan?
+- Setelah hasil dikumpulkan dan dianalisis
+- Hanya jika hasilnya ternyata positif
+* Sebelum eksperimen dimulai dan data dikumpulkan
+- Tidak perlu ditetapkan jika eksperimennya kecil
+E: Menetapkan ambang di awal mencegah bias konfirmasi saat membaca hasil; kita tidak bisa mengubah tolok ukur setelah melihat angkanya.
+:::`,
       },
       {
         stableKey: 'Latihan dan Ringkasan',
@@ -472,19 +654,27 @@ Rancang eksperimen untuk satu masalah nyata, misalnya sulit menemukan jadwal bel
 3. Pilih satu asumsi paling berisiko.
 4. Rancang eksperimen tujuh hari yang dapat dilakukan tanpa membangun aplikasi.
 5. Tentukan jumlah percobaan, metrik, dan ambang keputusan.
-6. Tulis keputusan “lanjut”, “ubah”, dan “hentikan” untuk tiga kemungkinan hasil.
+6. Tulis keputusan "lanjut", "ubah", dan "hentikan" untuk tiga kemungkinan hasil.
 
 **Hasil yang dikumpulkan:** hipotesis, pertanyaan wawancara, desain eksperimen, dan aturan keputusan.
 
-**Cek mandiri:** mengukur perilaku nyata; biaya serta risiko kecil; hasil negatif tetap berguna. Ruang praktik menyimpan draf, bukan menilai ide bisnis secara otomatis.`,
+**Cek mandiri:** mengukur perilaku nyata; biaya serta risiko kecil; hasil negatif tetap berguna. Ruang praktik menyimpan draf, bukan menilai ide bisnis secara otomatis.
+
+:::checklist
+- Segmen pelanggan dan konteks masalah dideskripsikan dengan spesifik
+- Lima pertanyaan wawancara berfokus pada pengalaman nyata, bukan fitur atau niat beli
+- Satu asumsi paling berisiko dipilih dan dirumuskan sebagai hipotesis yang dapat dibantah
+- Eksperimen dirancang tanpa membangun produk penuh; hanya membutuhkan waktu dan percakapan
+- Ambang keputusan untuk lanjut, ubah, dan hentikan ditetapkan sebelum eksperimen dijalankan
+:::`,
       },
     ],
     questions: [
-      question('Wawancara pelanggan', 'Pertanyaan mana yang memberi bukti perilaku paling kuat?', ['“Apakah kamu suka ide saya?”', '“Ceritakan terakhir kali kamu menghadapi masalah itu.”', '“Fitur apa yang harus saya buat?”', '“Kalau murah, kamu pasti beli?”'], 1, 'Kejadian terakhir membantu memahami perilaku dan solusi yang benar-benar dipakai.'),
+      question('Wawancara pelanggan', 'Pertanyaan mana yang memberi bukti perilaku paling kuat?', ['"Apakah kamu suka ide saya?"', '"Ceritakan terakhir kali kamu menghadapi masalah itu."', '"Fitur apa yang harus saya buat?"', '"Kalau murah, kamu pasti beli?"'], 1, 'Kejadian terakhir membantu memahami perilaku dan solusi yang benar-benar dipakai.'),
       question('Segmen', 'Mengapa memulai dari segmen pelanggan yang sempit?', ['Agar hipotesis dan eksperimen lebih terarah', 'Agar tidak perlu berbicara dengan pelanggan', 'Agar semua orang dianggap sama', 'Agar produk langsung memiliki banyak fitur'], 0, 'Segmen awal yang jelas membuat bukti lebih mudah ditafsirkan.'),
       question('Proposisi nilai', 'Apa yang perlu dibandingkan dalam proposisi nilai?', ['Hasil yang ditawarkan dengan cara yang dipakai pelanggan saat ini', 'Logo dengan warna pesaing', 'Jumlah fitur dengan jumlah halaman', 'Nama produk dengan nama pendiri'], 0, 'Nilai terlihat dari perbaikan dibanding alternatif yang digunakan sekarang.'),
       question('Eksperimen', 'Kapan ambang keputusan eksperimen sebaiknya ditentukan?', ['Sebelum hasil dikumpulkan', 'Setelah memilih hasil yang disukai', 'Hanya jika hasilnya positif', 'Tidak perlu ditentukan'], 0, 'Ambang di awal mengurangi bias dalam membaca hasil.'),
-      question('Validasi', 'Mengapa pertanyaan “apakah kamu akan membeli?” kurang kuat?', ['Jawabannya hipotetis dan belum menunjukkan perilaku nyata', 'Tidak bisa ditulis di kertas', 'Selalu menghasilkan data angka', 'Mengukur biaya akuisisi secara langsung'], 0, 'Niat hipotetis tidak setara dengan tindakan pelanggan.'),
+      question('Validasi', 'Mengapa pertanyaan "apakah kamu akan membeli?" kurang kuat?', ['Jawabannya hipotetis dan belum menunjukkan perilaku nyata', 'Tidak bisa ditulis di kertas', 'Selalu menghasilkan data angka', 'Mengukur biaya akuisisi secara langsung'], 0, 'Niat hipotetis tidak setara dengan tindakan pelanggan.'),
     ],
   },
   'cloud-deployment-basics': {
@@ -512,7 +702,22 @@ Deployment bukan hanya menekan tombol publish. Kamu akan menyiapkan build yang d
 - Rencana pemeriksaan kesehatan dan rollback.
 
 ## Pemanasan
-Pilih aplikasi web latihan. Catat perbedaan nilai yang berubah antara komputer lokal dan layanan hosting, misalnya URL API. Jangan menyalin token atau kata sandi ke catatan maupun repository.`,
+Pilih aplikasi web latihan. Catat perbedaan nilai yang berubah antara komputer lokal dan layanan hosting, misalnya URL API. Jangan menyalin token atau kata sandi ke catatan maupun repository.
+
+:::flashcards
+- Build | Proses mengubah kode sumber menjadi artefak siap disajikan; harus dapat diulang dan diverifikasi
+- Environment variable | Nilai konfigurasi yang dipisahkan dari kode sumber; berbeda antar environment (lokal, staging, produksi)
+- Rollback | Proses mengembalikan aplikasi ke versi artefak dan konfigurasi terakhir yang diketahui berfungsi baik
+:::
+
+:::quickcheck
+Q: Nilai mana yang AMAN untuk disimpan langsung dalam kode frontend?
+- Service-role key database untuk akses penuh
+- Token API privat dengan izin menulis data
+* Kunci publik yang memang dirancang untuk dibaca oleh browser
+- Kata sandi admin dashboard
+E: Hanya nilai yang sengaja dirancang publik (seperti anon key Supabase) yang boleh ada di frontend; semua rahasia harus di server.
+:::`,
       },
       {
         stableKey: 'Konsep Inti',
@@ -525,7 +730,22 @@ Build mengubah sumber menjadi artefak siap disajikan. Jalankan build dan tes seb
 
 Gunakan nama variabel yang konsisten dan dokumentasikan nilai yang dibutuhkan tanpa menuliskan rahasianya. Periksa file ignore dan log CI agar rahasia tidak tercetak. Deploy sebaiknya memiliki versi yang dapat dikenali, misalnya commit atau tag.
 
-Setelah rilis, periksa halaman utama, autentikasi, API, dan log error. Pantau health check dan error rate. Rollback harus mengembalikan artefak atau konfigurasi ke versi terakhir yang diketahui baik; jangan menghapus data produksi sebagai cara pemulihan.`,
+Setelah rilis, periksa halaman utama, autentikasi, API, dan log error. Pantau health check dan error rate. Rollback harus mengembalikan artefak atau konfigurasi ke versi terakhir yang diketahui baik; jangan menghapus data produksi sebagai cara pemulihan.
+
+:::flashcards
+- Smoke test | Pemeriksaan minimal pasca-rilis untuk memastikan fungsi utama (halaman, login, API) berjalan
+- .gitignore | File yang memberi tahu git untuk tidak melacak file tertentu, seperti .env yang berisi rahasia
+- Health check | Endpoint atau pemeriksaan otomatis yang memantau status dan kesiapan aplikasi setelah deploy
+:::
+
+:::quickcheck
+Q: Apa yang sebaiknya dilakukan SEBELUM artefak aplikasi dirilis ke produksi?
+- Mencetak semua environment variable ke log untuk verifikasi
+- Mengubah kode langsung di server produksi jika ada bug kecil
+* Menjalankan tes otomatis dan build yang dapat diulang
+- Menghapus konfigurasi environment lama terlebih dahulu
+E: Tes dan build yang dapat diulang sebelum rilis membantu mendeteksi masalah sebelum pengguna terdampak.
+:::`,
       },
       {
         stableKey: 'Latihan dan Ringkasan',
@@ -566,7 +786,15 @@ Buat rencana untuk merilis aplikasi latihan ke environment staging. Jangan masuk
 
 **Hasil yang dikumpulkan:** checklist rilis, klasifikasi konfigurasi, smoke test, dan rencana rollback.
 
-**Cek mandiri:** tidak ada nilai rahasia dalam dokumen; ada pemeriksaan pasca-rilis; rollback dapat dilakukan tanpa menghapus data.`,
+**Cek mandiri:** tidak ada nilai rahasia dalam dokumen; ada pemeriksaan pasca-rilis; rollback dapat dilakukan tanpa menghapus data.
+
+:::checklist
+- Urutan pemeriksaan pre-rilis (lint, tes, build) ditulis lengkap dan dapat diulang
+- Daftar nama environment variable dibuat tanpa mencantumkan nilai rahasianya
+- Minimal lima smoke test pasca-rilis mencakup halaman utama, login, API, dan log error
+- Indikator pemicu rollback ditentukan dengan ambang yang jelas
+- Langkah rollback dan pihak yang berwenang menyetujuinya sudah didokumentasikan
+:::`,
       },
     ],
     questions: [

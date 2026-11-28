@@ -1,14 +1,21 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { AlertCircle, Check, ChevronLeft, ChevronRight, Clock, Flag, X } from 'lucide-react';
+import { AlertCircle, Check, ChevronLeft, ChevronRight, Clock, Flag, Lock } from 'lucide-react';
 import { Avatar, Button, Card } from '../../components/ui';
 import { useAuth } from '../../context/AuthContext';
+import { useCourses } from '../../context/CourseContext';
 import { QuizSession, saveQuizAnswer, startQuizSession, submitQuizAnswers } from '../../services/quizService';
+
+const getRemainingSeconds = (startedAt: string, timeLimitMinutes: number): number => {
+  const deadlineMs = new Date(startedAt).getTime() + timeLimitMinutes * 60 * 1000;
+  return Math.max(0, Math.ceil((deadlineMs - Date.now()) / 1000));
+};
 
 export const QuizRoomPage: React.FC = () => {
   const { quizId = '' } = useParams();
   const navigate = useNavigate();
   const { user } = useAuth();
+  const { refreshCourses } = useCourses();
   const [session, setSession] = useState<QuizSession | null>(null);
   const [answers, setAnswers] = useState<Record<number, string>>({});
   const [flagged, setFlagged] = useState<Record<number, boolean>>({});
@@ -17,6 +24,7 @@ export const QuizRoomPage: React.FC = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState('');
+  const [navWarning, setNavWarning] = useState('');
   const [confirmSubmit, setConfirmSubmit] = useState(false);
   const submitLock = useRef(false);
 
@@ -25,12 +33,21 @@ export const QuizRoomPage: React.FC = () => {
     setIsLoading(true);
     setError('');
     void startQuizSession(quizId)
-      .then((started) => {
+      .then(async (started) => {
         if (!active) return;
+        const remaining = getRemainingSeconds(started.startedAt, started.quiz.timeLimitMinutes);
+        if (remaining <= 0) {
+          submitLock.current = true;
+          setIsSubmitting(true);
+          await submitQuizAnswers(started, started.answers);
+          await refreshCourses().catch(() => undefined);
+          if (active) navigate(`/quiz/${quizId}/result`, { replace: true });
+          return;
+        }
         setSession(started);
         setAnswers(started.answers);
         setFlagged(started.flagged);
-        setTimeLeft(started.remainingSeconds);
+        setTimeLeft(remaining);
       })
       .catch((loadError: unknown) => {
         if (active) setError(loadError instanceof Error ? loadError.message : 'Kuis gagal dimuat.');
@@ -39,7 +56,7 @@ export const QuizRoomPage: React.FC = () => {
         if (active) setIsLoading(false);
       });
     return () => { active = false; };
-  }, [quizId]);
+  }, [navigate, quizId, refreshCourses]);
 
   const submit = useCallback(async () => {
     if (!session || submitLock.current) return;
@@ -48,28 +65,52 @@ export const QuizRoomPage: React.FC = () => {
     setError('');
     try {
       await submitQuizAnswers(session, answers);
+      await refreshCourses().catch(() => undefined);
       navigate(`/quiz/${quizId}/result`, { replace: true });
     } catch (submitError) {
       setError(submitError instanceof Error ? submitError.message : 'Jawaban gagal dikirim.');
       submitLock.current = false;
       setIsSubmitting(false);
     }
-  }, [answers, navigate, quizId, session]);
+  }, [answers, navigate, quizId, refreshCourses, session]);
 
   useEffect(() => {
     if (!session || isSubmitting) return;
-    const timer = window.setInterval(() => {
-      setTimeLeft((remaining) => {
-        if (remaining <= 1) {
-          window.clearInterval(timer);
-          void submit();
-          return 0;
-        }
-        return remaining - 1;
-      });
-    }, 1000);
-    return () => window.clearInterval(timer);
+    const syncTimer = () => {
+      const remaining = getRemainingSeconds(session.startedAt, session.quiz.timeLimitMinutes);
+      setTimeLeft(remaining);
+      if (remaining <= 0) {
+        void submit();
+      }
+    };
+    syncTimer();
+    const timer = window.setInterval(syncTimer, 1000);
+    document.addEventListener('visibilitychange', syncTimer);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', syncTimer);
+    };
   }, [isSubmitting, session, submit]);
+
+  // Block browser Back navigation and warn before closing tab while quiz is active
+  useEffect(() => {
+    if (!session || isSubmitting) return;
+    window.history.pushState({ quizLocked: true }, '', window.location.href);
+    const handlePopState = () => {
+      window.history.pushState({ quizLocked: true }, '', window.location.href);
+      setNavWarning('Tidak dapat kembali ke materi selama kuis berlangsung. Selesaikan dan kumpulkan kuis terlebih dahulu.');
+    };
+    const handleBeforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = '';
+    };
+    window.addEventListener('popstate', handlePopState);
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => {
+      window.removeEventListener('popstate', handlePopState);
+      window.removeEventListener('beforeunload', handleBeforeUnload);
+    };
+  }, [isSubmitting, session]);
 
   const selectedQuestion = session?.quiz.questions[currentIndex];
   const answeredCount = Object.keys(answers).length;
@@ -118,16 +159,32 @@ export const QuizRoomPage: React.FC = () => {
       <div className="mx-auto max-w-[1100px] space-y-5">
         <header className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border bg-white p-4">
           <div className="flex items-center gap-3">
-            <Button variant="outline" size="sm" onClick={() => navigate('/student')} aria-label="Keluar dari kuis"><X className="h-4 w-4" /></Button>
+            <div
+              title="Kuis sedang berlangsung. Tidak dapat kembali ke materi."
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-orange/10 text-orange"
+            >
+              <Lock className="h-4 w-4" />
+            </div>
             <div>
               <p className="text-xs font-bold uppercase tracking-wide text-slate-400">{session.quiz.courseTitle} · {session.quiz.moduleTitle}</p>
               <h1 className="text-lg font-extrabold text-text-heading">{session.quiz.title}</h1>
             </div>
           </div>
-          <div className={`flex items-center gap-2 font-mono text-lg font-extrabold ${timeLeft < 60 ? 'text-red' : 'text-orange'}`}>
-            <Clock className="h-5 w-5" /> {formatTime(timeLeft)}
+          <div className="flex items-center gap-3">
+            <span className="hidden rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600 sm:inline-flex">
+              Mode ujian terkunci
+            </span>
+            <div className={`flex items-center gap-2 font-mono text-lg font-extrabold ${timeLeft < 60 ? 'text-red' : 'text-orange'}`}>
+              <Clock className="h-5 w-5" /> {formatTime(timeLeft)}
+            </div>
           </div>
         </header>
+
+        {navWarning && (
+          <p role="alert" className="rounded-xl border border-orange/30 bg-orange-tint p-3 text-sm font-medium text-orange-dark">
+            {navWarning}
+          </p>
+        )}
 
         {error && <p role="alert" className="rounded-xl border border-red/20 bg-red/5 p-3 text-sm text-red">{error}</p>}
 
