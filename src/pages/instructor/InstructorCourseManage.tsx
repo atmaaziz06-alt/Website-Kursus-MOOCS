@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Link, useLocation, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
   AlertCircle,
   ArrowDown,
@@ -96,6 +96,7 @@ const errorText = (error: unknown) =>
 export const InstructorCourseManage: React.FC = () => {
   const { id = '' } = useParams();
   const location = useLocation();
+  const navigate = useNavigate();
   const { user } = useAuth();
   const navigationError = (location.state as { error?: unknown } | null)?.error;
   const [data, setData] = useState<EditorState | null>(null);
@@ -693,6 +694,25 @@ export const InstructorCourseManage: React.FC = () => {
     }, 'Kursus berhasil diajukan untuk ditinjau admin.');
   };
 
+  const deleteDraftCourse = () => {
+    if (!data || data.course.status !== 'draft') return;
+    if (!window.confirm(`Yakin ingin membuang draf kursus "${data.course.title}"? Seluruh modul, materi, dan kuis di dalamnya akan dihapus permanen.`)) {
+      return;
+    }
+    void runAction(async () => {
+      const client = requireSupabase();
+      const { error: deleteError } = await client
+        .from('courses')
+        .delete()
+        .eq('id', id)
+        .eq('status', 'draft');
+      if (deleteError) throw new Error(getErrorMessage(deleteError));
+      navigate('/instructor/courses', {
+        state: { notice: `Draf kursus "${data.course.title}" berhasil dibuang.` },
+      });
+    }, 'Draf berhasil dibuang.');
+  };
+
   const moveModule = (module: ModuleRow, direction: -1 | 1) => {
     if (!data) return;
     const currentIndex = data.modules.findIndex((item) => item.id === module.id);
@@ -753,7 +773,22 @@ export const InstructorCourseManage: React.FC = () => {
           <h1 className="mt-1 text-2xl font-extrabold text-text-heading">{data.course.title}</h1>
           <p className="mt-1 text-sm text-slate-500">Slug: {data.course.slug}</p>
         </div>
-        <Badge variant={data.course.status === 'published' ? 'active' : 'in-review'}>{statuses[data.course.status] ?? data.course.status}</Badge>
+        <div className="flex items-center gap-2">
+          <Badge variant={data.course.status === 'published' ? 'active' : 'in-review'}>{statuses[data.course.status] ?? data.course.status}</Badge>
+          {data.course.status === 'draft' && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={isSaving}
+              onClick={deleteDraftCourse}
+              className="text-red hover:bg-red/5 hover:border-red/30"
+              leftIcon={<Trash2 className="h-4 w-4 text-red" />}
+            >
+              Buang draf
+            </Button>
+          )}
+        </div>
       </header>
 
       {(error || notice || data.course.review_note) && (

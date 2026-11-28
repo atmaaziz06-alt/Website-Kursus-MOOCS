@@ -7,6 +7,7 @@ import {
   CheckCircle2,
   Download,
   Plus,
+  Trash2,
   Upload,
 } from 'lucide-react';
 import {
@@ -30,7 +31,7 @@ export const InstructorDashboard: React.FC = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { user } = useAuth();
-  const { instructorCourses } = useCourses();
+  const { instructorCourses, deleteInstructorCourse } = useCourses();
   const [timeRange, setTimeRange] = useState<'30days' | '6months' | 'ytd'>('30days');
   const [analytics, setAnalytics] = useState<InstructorDashboardAnalytics>({
     totalEnrollments: 0,
@@ -213,15 +214,37 @@ export const InstructorDashboard: React.FC = () => {
                 >
                   {course.status === 'Published' ? 'Terbit' : 'Draf'}
                 </span>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => navigate(`/instructor/courses/${course.id}`)}
-                  leftIcon={<Upload className="h-3.5 w-3.5" />}
-                >
-                  Kelola materi
-                </Button>
+                <div className="flex shrink-0 items-center gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => navigate(`/instructor/courses/${course.id}`)}
+                    leftIcon={<Upload className="h-3.5 w-3.5" />}
+                  >
+                    Kelola materi
+                  </Button>
+                  {course.status === 'Draft' && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={async () => {
+                        if (window.confirm(`Yakin ingin membuang draf kursus "${course.title}"?`)) {
+                          try {
+                            await deleteInstructorCourse(course.id);
+                          } catch (err) {
+                            alert(err instanceof Error ? err.message : 'Gagal membuang draf.');
+                          }
+                        }
+                      }}
+                      className="text-red hover:bg-red/5 hover:border-red/30"
+                      leftIcon={<Trash2 className="h-3.5 w-3.5 text-red" />}
+                    >
+                      Buang draf
+                    </Button>
+                  )}
+                </div>
               </li>
             ))}
             {instructorCourses.length === 0 && (

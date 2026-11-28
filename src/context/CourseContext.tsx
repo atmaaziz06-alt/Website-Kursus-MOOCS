@@ -29,6 +29,7 @@ interface CourseContextType {
       requirements: string[];
     },
   ) => Promise<InstructorCourse>;
+  deleteInstructorCourse: (courseId: string) => Promise<void>;
   enrollInCourse: (course: Course) => Promise<void>;
   markLessonCompleted: (courseSlug: string, lessonId: string) => Promise<void>;
   toggleSavedCourse: (courseSlug: string) => Promise<void>;
@@ -301,6 +302,19 @@ export const CourseProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     return createdCourse;
   };
 
+  const deleteInstructorCourse = async (courseId: string) => {
+    if (!user || role !== 'instructor') throw new Error('Hanya pengajar yang dapat menghapus draf kursus.');
+    const client = requireSupabase();
+    const { error: deleteError } = await client
+      .from('courses')
+      .delete()
+      .eq('id', courseId)
+      .eq('teacher_id', user.id)
+      .eq('status', 'draft');
+    if (deleteError) throw new Error(getErrorMessage(deleteError));
+    setInstructorCourses((current) => current.filter((course) => course.id !== courseId));
+  };
+
   const enrollInCourse = async (course: Course) => {
     const { error: enrollmentError } = await requireSupabase().rpc('enroll_in_course', {
       p_course_id: course.id,
@@ -360,6 +374,7 @@ export const CourseProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         isLoading,
         error,
         createInstructorCourse,
+        deleteInstructorCourse,
         enrollInCourse,
         markLessonCompleted,
         toggleSavedCourse,

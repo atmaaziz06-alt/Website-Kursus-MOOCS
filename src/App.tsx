@@ -30,6 +30,7 @@ import { QuizResultPage } from './pages/quiz/QuizResultPage';
 
 // Instructor Pages
 import { InstructorDashboard } from './pages/instructor/InstructorDashboard';
+import { InstructorCoursesList } from './pages/instructor/InstructorCoursesList';
 import { InstructorCourseCreate } from './pages/instructor/InstructorCourseCreate';
 import { InstructorCourseManage } from './pages/instructor/InstructorCourseManage';
 import { InstructorStudents } from './pages/instructor/InstructorStudents';
@@ -91,6 +92,7 @@ export const App: React.FC = () => {
             <Route element={<ProtectedRoute allowedRoles={['instructor']} />}>
               <Route element={<DashboardLayout />}>
                 <Route path="/instructor" element={<InstructorDashboard />} />
+                <Route path="/instructor/courses" element={<InstructorCoursesList />} />
                 <Route path="/instructor/courses/new" element={<InstructorCourseCreate />} />
                 <Route path="/instructor/courses/:id" element={<InstructorCourseManage />} />
                 <Route path="/instructor/students" element={<InstructorStudents />} />
