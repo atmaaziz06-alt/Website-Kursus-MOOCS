@@ -22,7 +22,7 @@ type ReviewCourse = {
 
 export const AdminCoursesReview: React.FC = () => {
   const [courses, setCourses] = useState<ReviewCourse[]>([]);
-  const [view, setView] = useState<'pending_review' | 'published'>('pending_review');
+  const [view, setView] = useState<'pending_review' | 'published' | 'archived'>('pending_review');
   const [selected, setSelected] = useState<ReviewCourse | null>(null);
   const [rejectionNote, setRejectionNote] = useState('');
   const [isLoading, setIsLoading] = useState(true);
@@ -145,6 +145,24 @@ export const AdminCoursesReview: React.FC = () => {
     setIsSaving(false);
   };
 
+  const restoreToDraft = async (course: ReviewCourse) => {
+    if (!window.confirm(`Pulihkan "${course.title}" ke draf pengajar?`)) return;
+    setIsSaving(true);
+    setError('');
+    const { error: restoreError } = await requireSupabase().from('courses')
+      .update({ status: 'draft', published_at: null, admin_locked: false }).eq('id', course.id).eq('status', 'archived');
+    if (restoreError) setError(getErrorMessage(restoreError));
+    else {
+      setNotice(`Kursus "${course.title}" dipulihkan ke draf pengajar.`);
+      try {
+        await reload();
+      } catch (loadError) {
+        setError(getErrorMessage(loadError));
+      }
+    }
+    setIsSaving(false);
+  };
+
   const formatDuration = (minutes: number) => {
     const hours = Math.floor(minutes / 60);
     const rest = minutes % 60;
@@ -155,17 +173,20 @@ export const AdminCoursesReview: React.FC = () => {
     <div className="mx-auto max-w-[1200px] space-y-6">
       <header>
         <h1 className="text-2xl font-extrabold text-text-heading">Publikasi Kursus</h1>
-        <p className="mt-1 text-sm text-slate-500">Tinjau pengajuan, terbitkan, tarik, atau kunci kursus langsung melalui Supabase.</p>
+        <p className="mt-1 text-sm text-slate-500">Tinjau pengajuan, kelola kursus terbit, dan pulihkan kursus yang diarsipkan.</p>
       </header>
       {error && <p role="alert" className="rounded-xl border border-red/20 bg-red/5 p-3 text-sm text-red">{error}</p>}
       {notice && <p role="status" className="rounded-xl border border-green/20 bg-green-tint p-3 text-sm text-green">{notice}</p>}
       <div className="flex gap-2">
         <Button variant={view === 'pending_review' ? 'navy' : 'outline'} onClick={() => setView('pending_review')}>Menunggu tinjauan</Button>
         <Button variant={view === 'published' ? 'navy' : 'outline'} onClick={() => setView('published')}>Kursus terbit</Button>
+        <Button variant={view === 'archived' ? 'navy' : 'outline'} onClick={() => setView('archived')}>Diarsipkan</Button>
       </div>
       <div className="space-y-4">
         {isLoading && <Card className="p-8 text-center text-sm text-slate-500">Memuat kursus...</Card>}
-        {!isLoading && !courses.length && <Card className="p-8 text-center text-sm text-slate-500">{view === 'pending_review' ? 'Tidak ada kursus menunggu tinjauan.' : 'Belum ada kursus terbit.'}</Card>}
+        {!isLoading && !courses.length && <Card className="p-8 text-center text-sm text-slate-500">
+          {view === 'pending_review' ? 'Tidak ada kursus menunggu tinjauan.' : view === 'published' ? 'Belum ada kursus terbit.' : 'Tidak ada kursus yang diarsipkan.'}
+        </Card>}
         {!isLoading && courses.map((course) => {
           const thumbnail = course.thumbnail_path
             ? requireSupabase().storage.from('course-thumbnails').getPublicUrl(course.thumbnail_path).data.publicUrl
@@ -176,8 +197,8 @@ export const AdminCoursesReview: React.FC = () => {
                 {thumbnail && <img src={thumbnail} alt="" className="h-20 w-28 rounded-xl object-cover" />}
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <Badge variant={course.admin_locked ? 'in-review' : view === 'published' ? 'active' : 'in-review'}>
-                      {course.admin_locked ? 'Dikunci' : view === 'published' ? 'Terbit' : 'Menunggu tinjauan'}
+                    <Badge variant={course.admin_locked ? 'in-review' : view === 'published' ? 'active' : 'draft'}>
+                      {course.admin_locked ? 'Dikunci' : view === 'published' ? 'Terbit' : view === 'archived' ? 'Diarsipkan' : 'Menunggu tinjauan'}
                     </Badge>
                     <span className="text-xs text-slate-400">{new Date(course.created_at).toLocaleDateString('id-ID')}</span>
                   </div>
@@ -193,7 +214,7 @@ export const AdminCoursesReview: React.FC = () => {
                     <Button variant="orange" size="sm" disabled={isSaving} onClick={() => void decide(course, true)} leftIcon={<Check className="h-4 w-4" />}>Terbitkan</Button>
                     <Button variant="danger" size="sm" disabled={isSaving} onClick={() => { setSelected(course); setRejectionNote(''); }}>Tolak</Button>
                   </>
-                ) : (
+                ) : view === 'published' ? (
                   <>
                     <Button variant="outline" size="sm" disabled={isSaving} onClick={() => void updateLock(course)}>
                       {course.admin_locked ? <UnlockKeyhole className="mr-2 h-4 w-4" /> : <LockKeyhole className="mr-2 h-4 w-4" />}
@@ -201,6 +222,10 @@ export const AdminCoursesReview: React.FC = () => {
                     </Button>
                     <Button variant="danger" size="sm" disabled={isSaving} onClick={() => void withdraw(course)}>Tarik kursus</Button>
                   </>
+                ) : (
+                  <Button variant="outline" size="sm" disabled={isSaving} onClick={() => void restoreToDraft(course)}>
+                    Pulihkan ke draf
+                  </Button>
                 )}
               </div>
             </Card>

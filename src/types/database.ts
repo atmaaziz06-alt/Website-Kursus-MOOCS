@@ -342,6 +342,7 @@ export interface Database {
         }[];
       };
       submit_course_for_review: { Args: { p_course_id: string }; Returns: CourseRow };
+      delete_instructor_course: { Args: { p_course_id: string }; Returns: undefined };
       review_course: {
         Args: { p_course_id: string; p_approve: boolean; p_note?: string | null };
         Returns: CourseRow;

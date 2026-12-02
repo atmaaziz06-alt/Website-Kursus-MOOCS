@@ -771,23 +771,24 @@ export const InstructorCourseManage: React.FC = () => {
     }, 'Kursus berhasil diajukan untuk ditinjau admin.');
   };
 
-  const deleteDraftCourse = () => {
-    if (!data || data.course.status !== 'draft') return;
-    if (!window.confirm(`Yakin ingin membuang draf kursus "${data.course.title}"? Seluruh modul, materi, dan kuis di dalamnya akan dihapus permanen.`)) {
+  const deleteDeletableCourse = () => {
+    if (!data || !['draft', 'archived'].includes(data.course.status)) return;
+    const isArchived = data.course.status === 'archived';
+    const message = isArchived
+      ? `Yakin ingin menghapus kursus "${data.course.title}"? Kursus yang memiliki peserta tidak dapat dihapus.`
+      : `Yakin ingin membuang draf kursus "${data.course.title}"? Seluruh modul, materi, dan kuis di dalamnya akan dihapus permanen.`;
+    if (!window.confirm(message)) {
       return;
     }
     void runAction(async () => {
-      const client = requireSupabase();
-      const { error: deleteError } = await client
-        .from('courses')
-        .delete()
-        .eq('id', id)
-        .eq('status', 'draft');
+      const { error: deleteError } = await requireSupabase().rpc('delete_instructor_course', {
+        p_course_id: id,
+      });
       if (deleteError) throw new Error(getErrorMessage(deleteError));
       navigate('/instructor/courses', {
-        state: { notice: `Draf kursus "${data.course.title}" berhasil dibuang.` },
+        state: { notice: `${isArchived ? 'Kursus' : 'Draf kursus'} "${data.course.title}" berhasil dihapus.` },
       });
-    }, 'Draf berhasil dibuang.');
+    }, isArchived ? 'Kursus berhasil dihapus.' : 'Draf berhasil dibuang.');
   };
 
   const moveModule = (module: ModuleRow, direction: -1 | 1) => {
@@ -852,17 +853,17 @@ export const InstructorCourseManage: React.FC = () => {
         </div>
         <div className="flex items-center gap-2">
           <Badge variant={data.course.status === 'published' ? 'active' : 'in-review'}>{statuses[data.course.status] ?? data.course.status}</Badge>
-          {data.course.status === 'draft' && (
+          {['draft', 'archived'].includes(data.course.status) && (
             <Button
               type="button"
               variant="outline"
               size="sm"
               disabled={isSaving}
-              onClick={deleteDraftCourse}
+              onClick={deleteDeletableCourse}
               className="text-red hover:bg-red/5 hover:border-red/30"
               leftIcon={<Trash2 className="h-4 w-4 text-red" />}
             >
-              Buang draf
+              {data.course.status === 'archived' ? 'Hapus kursus' : 'Buang draf'}
             </Button>
           )}
         </div>
@@ -1380,6 +1381,8 @@ export const InstructorCourseManage: React.FC = () => {
                   ? 'Kursus sedang dalam antrean peninjauan oleh tim admin.'
                   : data.course.status === 'published'
                   ? 'Kursus sudah diterbitkan dan aktif.'
+                  : data.course.status === 'archived'
+                  ? 'Kursus ditarik dari publikasi. Kamu dapat mengajukannya kembali setelah memastikan semua persyaratan terpenuhi.'
                   : isReadyToSubmit
                   ? 'Semua syarat terpenuhi. Kursus siap diajukan.'
                   : 'Lengkapi syarat yang bertanda merah di atas terlebih dahulu.'}
@@ -1392,7 +1395,7 @@ export const InstructorCourseManage: React.FC = () => {
               onClick={submitForReview}
               leftIcon={<Send className="h-4 w-4" />}
             >
-              {data.course.status === 'pending_review' ? 'Menunggu tinjauan' : 'Ajukan kursus'}
+              {data.course.status === 'pending_review' ? 'Menunggu tinjauan' : data.course.status === 'archived' ? 'Ajukan kembali' : 'Ajukan kursus'}
             </Button>
           </div>
         </Card>

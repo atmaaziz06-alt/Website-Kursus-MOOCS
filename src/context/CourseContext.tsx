@@ -303,14 +303,10 @@ export const CourseProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   };
 
   const deleteInstructorCourse = async (courseId: string) => {
-    if (!user || role !== 'instructor') throw new Error('Hanya pengajar yang dapat menghapus draf kursus.');
-    const client = requireSupabase();
-    const { error: deleteError } = await client
-      .from('courses')
-      .delete()
-      .eq('id', courseId)
-      .eq('teacher_id', user.id)
-      .eq('status', 'draft');
+    if (!user || role !== 'instructor') throw new Error('Hanya pengajar yang dapat menghapus kursus.');
+    const { error: deleteError } = await requireSupabase().rpc('delete_instructor_course', {
+      p_course_id: courseId,
+    });
     if (deleteError) throw new Error(getErrorMessage(deleteError));
     setInstructorCourses((current) => current.filter((course) => course.id !== courseId));
   };

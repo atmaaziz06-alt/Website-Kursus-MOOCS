@@ -24,8 +24,11 @@ export const InstructorCoursesList: React.FC = () => {
   const [actionError, setActionError] = useState('');
   const [actionNotice, setActionNotice] = useState('');
 
-  const handleDeleteDraft = async (courseId: string, courseTitle: string) => {
-    if (!window.confirm(`Yakin ingin membuang draf kursus "${courseTitle}"? Tindakan ini tidak dapat dibatalkan.`)) {
+  const handleDeleteCourse = async (courseId: string, courseTitle: string, isArchived: boolean) => {
+    const message = isArchived
+      ? `Yakin ingin menghapus kursus "${courseTitle}"? Kursus yang memiliki peserta atau ulasan tidak dapat dihapus.`
+      : `Yakin ingin membuang draf kursus "${courseTitle}"? Tindakan ini tidak dapat dibatalkan.`;
+    if (!window.confirm(message)) {
       return;
     }
     setActionError('');
@@ -49,6 +52,7 @@ export const InstructorCoursesList: React.FC = () => {
       selectedStatus === 'all' ||
       (selectedStatus === 'draft' && course.status === 'Draft') ||
       (selectedStatus === 'published' && course.status === 'Published') ||
+      (selectedStatus === 'archived' && course.status === 'Archived') ||
       (selectedStatus === 'pending_review' && course.status === 'Pending review');
     return matchesSearch && matchesStatus;
   });
@@ -142,6 +146,7 @@ export const InstructorCoursesList: React.FC = () => {
               { key: 'draft', label: 'Draf' },
               { key: 'pending_review', label: 'Menunggu' },
               { key: 'published', label: 'Terbit' },
+              { key: 'archived', label: 'Diarsipkan' },
             ].map((tab) => (
               <button
                 key={tab.key}
@@ -170,6 +175,8 @@ export const InstructorCoursesList: React.FC = () => {
         <ul className="divide-y divide-border">
           {filteredCourses.map((course) => {
             const isDraft = course.status === 'Draft';
+            const isArchived = course.status === 'Archived';
+            const canDelete = isDraft || isArchived;
             const isDeleting = deletingId === course.id;
 
             return (
@@ -186,15 +193,14 @@ export const InstructorCoursesList: React.FC = () => {
                       variant={
                         course.status === 'Published'
                           ? 'active'
-                          : course.status === 'Draft'
+                          : course.status === 'Draft' || isArchived
                           ? 'draft'
                           : 'in-review'
                       }
                     >
-                      {course.status === 'Published'
-                        ? 'Terbit'
-                        : course.status === 'Draft'
-                        ? 'Draf'
+                      {course.status === 'Published' ? 'Terbit'
+                        : isDraft ? 'Draf'
+                        : isArchived ? 'Diarsipkan'
                         : 'Menunggu Tinjauan'}
                     </Badge>
                   </div>
@@ -215,17 +221,17 @@ export const InstructorCoursesList: React.FC = () => {
                     Kelola materi
                   </Button>
 
-                  {isDraft && (
+                  {canDelete && (
                     <Button
                       type="button"
                       variant="outline"
                       size="sm"
                       disabled={isDeleting}
-                      onClick={() => handleDeleteDraft(course.id, course.title)}
+                      onClick={() => handleDeleteCourse(course.id, course.title, isArchived)}
                       className="text-red hover:bg-red/5 hover:border-red/30"
                       leftIcon={<Trash2 className="h-3.5 w-3.5 text-red" />}
                     >
-                      {isDeleting ? 'Membuang...' : 'Buang draf'}
+                      {isDeleting ? 'Menghapus...' : isArchived ? 'Hapus kursus' : 'Buang draf'}
                     </Button>
                   )}
                 </div>

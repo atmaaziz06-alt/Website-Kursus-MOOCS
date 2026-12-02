@@ -212,7 +212,7 @@ export const InstructorDashboard: React.FC = () => {
                       : 'bg-orange-tint text-orange-dark'
                   }`}
                 >
-                  {course.status === 'Published' ? 'Terbit' : 'Draf'}
+                  {course.status === 'Published' ? 'Terbit' : course.status === 'Archived' ? 'Diarsipkan' : course.status === 'Pending review' ? 'Menunggu tinjauan' : 'Draf'}
                 </span>
                 <div className="flex shrink-0 items-center gap-2">
                   <Button
@@ -224,13 +224,16 @@ export const InstructorDashboard: React.FC = () => {
                   >
                     Kelola materi
                   </Button>
-                  {course.status === 'Draft' && (
+                  {(course.status === 'Draft' || course.status === 'Archived') && (
                     <Button
                       type="button"
                       variant="outline"
                       size="sm"
                       onClick={async () => {
-                        if (window.confirm(`Yakin ingin membuang draf kursus "${course.title}"?`)) {
+                        const message = course.status === 'Archived'
+                          ? `Yakin ingin menghapus kursus "${course.title}"? Kursus yang memiliki peserta tidak dapat dihapus.`
+                          : `Yakin ingin membuang draf kursus "${course.title}"?`;
+                        if (window.confirm(message)) {
                           try {
                             await deleteInstructorCourse(course.id);
                           } catch (err) {
@@ -241,7 +244,7 @@ export const InstructorDashboard: React.FC = () => {
                       className="text-red hover:bg-red/5 hover:border-red/30"
                       leftIcon={<Trash2 className="h-3.5 w-3.5 text-red" />}
                     >
-                      Buang draf
+                      {course.status === 'Archived' ? 'Hapus kursus' : 'Buang draf'}
                     </Button>
                   )}
                 </div>
