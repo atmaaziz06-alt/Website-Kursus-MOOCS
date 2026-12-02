@@ -125,6 +125,11 @@ export const InstructorCourseManage: React.FC = () => {
   const [quizTitle, setQuizTitle] = useState('');
   const [quizTimeLimit, setQuizTimeLimit] = useState('20');
   const [quizPassingScore, setQuizPassingScore] = useState('80');
+  const [editingQuizId, setEditingQuizId] = useState('');
+  const [editingQuizTitle, setEditingQuizTitle] = useState('');
+  const [editingQuizModuleId, setEditingQuizModuleId] = useState('');
+  const [editingQuizTimeLimit, setEditingQuizTimeLimit] = useState('20');
+  const [editingQuizPassingScore, setEditingQuizPassingScore] = useState('80');
   const [questionQuizId, setQuestionQuizId] = useState('');
   const [questionText, setQuestionText] = useState('');
   const [questionTopic, setQuestionTopic] = useState('');
@@ -677,6 +682,45 @@ export const InstructorCourseManage: React.FC = () => {
     }, quiz.is_published ? 'Kuis ditarik dari peserta.' : 'Kuis diterbitkan.');
   };
 
+  const startEditQuiz = (quiz: QuizRow) => {
+    setEditingQuizId(quiz.id);
+    setEditingQuizTitle(quiz.title);
+    setEditingQuizModuleId(quiz.module_id ?? '');
+    setEditingQuizTimeLimit(String(quiz.time_limit_minutes));
+    setEditingQuizPassingScore(String(quiz.passing_score));
+  };
+
+  const saveQuizEdit = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!editingQuizId || !editingQuizTitle.trim()) {
+      setError('Judul kuis wajib diisi.');
+      return;
+    }
+    void runAction(async () => {
+      const { error: updateError } = await requireSupabase()
+        .from('quizzes')
+        .update({
+          title: editingQuizTitle.trim(),
+          module_id: editingQuizModuleId || null,
+          time_limit_minutes: Number(editingQuizTimeLimit) || 20,
+          passing_score: Number(editingQuizPassingScore) || 80,
+        })
+        .eq('id', editingQuizId);
+      if (updateError) throw new Error(getErrorMessage(updateError));
+      setEditingQuizId('');
+    }, 'Kuis diperbarui.');
+  };
+
+  const deleteQuiz = (quiz: QuizRow) => {
+    if (!window.confirm(`Hapus kuis "${quiz.title}" beserta semua soal di dalamnya?`)) return;
+    void runAction(async () => {
+      const { error: deleteError } = await requireSupabase().from('quizzes').delete().eq('id', quiz.id);
+      if (deleteError) throw new Error(getErrorMessage(deleteError));
+      if (editingQuizId === quiz.id) setEditingQuizId('');
+      if (questionQuizId === quiz.id) setQuestionQuizId('');
+    }, 'Kuis dihapus.');
+  };
+
   const submitForReview = () => {
     if (!data) return;
     // Client-side checklist validation to give immediate, descriptive errors
@@ -1129,18 +1173,47 @@ export const InstructorCourseManage: React.FC = () => {
             <Button type="submit" variant="outline" disabled={isSaving}>Buat kuis</Button>
           </form>
           <div className="space-y-3">
-            {data.quizzes.map((quiz) => (
-              <div key={quiz.id} className="rounded-xl border border-border p-4">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div>
-                    <p className="font-bold text-text-heading">{quiz.title}</p>
-                    <p className="mt-1 text-xs text-slate-500">{quiz.time_limit_minutes} menit · lulus {quiz.passing_score}% · maksimal {quiz.max_attempts} percobaan</p>
+            {data.quizzes.map((quiz) => {
+              const moduleLabel = data.modules.find((m) => m.id === quiz.module_id)?.title ?? 'Umum';
+              return (
+                <div key={quiz.id} className="rounded-xl border border-border p-4 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <p className="font-bold text-text-heading">{quiz.title}</p>
+                      <p className="mt-1 text-xs text-slate-500">
+                        Modul: {moduleLabel} · {quiz.time_limit_minutes} menit · lulus {quiz.passing_score}% · maksimal {quiz.max_attempts} percobaan
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Button type="button" variant="outline" size="sm" disabled={isSaving}
+                        onClick={() => startEditQuiz(quiz)} leftIcon={<Pencil className="h-4 w-4" />}
+                        aria-label={`Ubah kuis ${quiz.title}`}>
+                        Ubah
+                      </Button>
+                      <Button type="button" variant="outline" size="sm" disabled={isSaving}
+                        onClick={() => deleteQuiz(quiz)} aria-label={`Hapus kuis ${quiz.title}`}>
+                        <Trash2 className="h-4 w-4 text-red" />
+                      </Button>
+                      <Button type="button" variant={quiz.is_published ? 'outline' : 'navy'} size="sm" disabled={isSaving}
+                        onClick={() => toggleQuizPublication(quiz)}>{quiz.is_published ? 'Tarik kuis' : 'Terbitkan kuis'}</Button>
+                    </div>
                   </div>
-                  <Button type="button" variant={quiz.is_published ? 'outline' : 'navy'} size="sm" disabled={isSaving}
-                    onClick={() => toggleQuizPublication(quiz)}>{quiz.is_published ? 'Tarik kuis' : 'Terbitkan kuis'}</Button>
+                  {editingQuizId === quiz.id && (
+                    <form onSubmit={saveQuizEdit} className="grid gap-3 rounded-xl border border-blue/20 bg-soft-blue/30 p-4 sm:grid-cols-2">
+                      <Input label="Judul kuis" value={editingQuizTitle} onChange={(event) => setEditingQuizTitle(event.target.value)} required maxLength={160} />
+                      <Select label="Modul (opsional)" value={editingQuizModuleId} onChange={(event) => setEditingQuizModuleId(event.target.value)}
+                        options={[{ value: '', label: 'Umum' }, ...data.modules.map((module) => ({ value: module.id, label: module.title }))]} />
+                      <Input label="Durasi (menit)" type="number" min="1" value={editingQuizTimeLimit} onChange={(event) => setEditingQuizTimeLimit(event.target.value)} required />
+                      <Input label="Nilai kelulusan (%)" type="number" min="0" max="100" value={editingQuizPassingScore} onChange={(event) => setEditingQuizPassingScore(event.target.value)} required />
+                      <div className="flex gap-2 sm:col-span-2">
+                        <Button type="submit" variant="navy" size="sm" disabled={isSaving}>Simpan kuis</Button>
+                        <Button type="button" variant="outline" size="sm" disabled={isSaving} onClick={() => setEditingQuizId('')}>Batal</Button>
+                      </div>
+                    </form>
+                  )}
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
           {data.quizzes.length > 0 && (
             <div className="space-y-5 border-t border-border pt-5">
