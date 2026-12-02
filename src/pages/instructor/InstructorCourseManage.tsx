@@ -197,6 +197,21 @@ export const InstructorCourseManage: React.FC = () => {
       .finally(() => setIsLoading(false));
   }, [navigationError, reload]);
 
+  useEffect(() => {
+    if (!data) return;
+    if (data.modules.length === 0) {
+      if (lessonModuleId !== '') setLessonModuleId('');
+    } else if (!lessonModuleId || !data.modules.some((m) => m.id === lessonModuleId)) {
+      setLessonModuleId(data.modules[0].id);
+    }
+
+    if (data.quizzes.length === 0) {
+      if (questionQuizId !== '') setQuestionQuizId('');
+    } else if (!questionQuizId || !data.quizzes.some((q) => q.id === questionQuizId)) {
+      setQuestionQuizId(data.quizzes[0].id);
+    }
+  }, [data, lessonModuleId, questionQuizId]);
+
   const runAction = async (action: () => Promise<void>, successMessage: string) => {
     setError('');
     setNotice('');
@@ -425,7 +440,16 @@ export const InstructorCourseManage: React.FC = () => {
 
   const addLesson = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!data || !lessonModuleId || !lessonTitle.trim()) return;
+    if (!data) return;
+    const targetModuleId = lessonModuleId || data.modules[0]?.id || '';
+    if (!targetModuleId) {
+      setError('Tambahkan minimal satu modul terlebih dahulu sebelum menambah materi.');
+      return;
+    }
+    if (!lessonTitle.trim()) {
+      setError('Judul materi wajib diisi.');
+      return;
+    }
     if (lessonType === 'pdf' && !lessonFile) {
       setError('Pilih berkas PDF untuk materi bertipe PDF.');
       return;
@@ -456,11 +480,11 @@ export const InstructorCourseManage: React.FC = () => {
 
     void runAction(async () => {
       const client = requireSupabase();
-      const moduleLessons = data.lessons.filter((item) => item.module_id === lessonModuleId);
+      const moduleLessons = data.lessons.filter((item) => item.module_id === targetModuleId);
       const position = moduleLessons.length + 1;
       const { data: newLesson, error: insertLessonError } = await client.from('lessons').insert({
         course_id: id,
-        module_id: lessonModuleId,
+        module_id: targetModuleId,
         title: lessonTitle.trim(),
         type: lessonType,
         duration_minutes: Number(lessonDuration) || 10,
@@ -522,7 +546,16 @@ export const InstructorCourseManage: React.FC = () => {
 
   const addQuestion = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!data || !questionQuizId || !questionText.trim()) return;
+    if (!data) return;
+    const targetQuizId = questionQuizId || data.quizzes[0]?.id || '';
+    if (!targetQuizId) {
+      setError('Buat minimal satu kuis terlebih dahulu sebelum menambah soal.');
+      return;
+    }
+    if (!questionText.trim()) {
+      setError('Pertanyaan soal wajib diisi.');
+      return;
+    }
     const optionLabels: ('A' | 'B' | 'C' | 'D')[] = ['A', 'B', 'C', 'D'];
     if (optionLabels.some((label) => !questionOptions[label].trim())) {
       setError('Semua empat opsi pilihan ganda wajib diisi.');
@@ -532,7 +565,7 @@ export const InstructorCourseManage: React.FC = () => {
       const client = requireSupabase();
       if (editingQuestionId) {
         const { error: updateQuestionError } = await client.from('questions').update({
-          quiz_id: questionQuizId,
+          quiz_id: targetQuizId,
           topic: questionTopic.trim() || 'Umum',
           text: questionText.trim(),
           code_snippet: questionCode.trim() || null,
@@ -562,10 +595,10 @@ export const InstructorCourseManage: React.FC = () => {
         }
         setEditingQuestionId('');
       } else {
-        const quizQuestions = data.questions.filter((item) => item.quiz_id === questionQuizId);
+        const quizQuestions = data.questions.filter((item) => item.quiz_id === targetQuizId);
         const position = quizQuestions.length + 1;
         const { data: newQuestion, error: qError } = await client.from('questions').insert({
-          quiz_id: questionQuizId,
+          quiz_id: targetQuizId,
           topic: questionTopic.trim() || 'Umum',
           text: questionText.trim(),
           code_snippet: questionCode.trim() || null,
