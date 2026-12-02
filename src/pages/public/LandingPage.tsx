@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import {
   ShieldCheck,
@@ -26,14 +26,18 @@ import {
 } from 'lucide-react';
 import { Button, Card, Avatar } from '../../components/ui';
 import { CourseCard } from '../../components/course/CourseCard';
-import { mockCourses } from '../../data/mockData';
+import { getCoursesPage } from '../../services/courseService';
+import { Course } from '../../types';
 import { media, getUserAvatar } from '../../config/media';
 import { translateCategory } from '../../config/locale';
 
 export const LandingPage: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const featuredCourses = mockCourses.slice(0, 4);
+  const [featuredCourses, setFeaturedCourses] = useState<Course[]>([]);
+  const [isLoadingFeatured, setIsLoadingFeatured] = useState(true);
+  const [featuredCoursesError, setFeaturedCoursesError] = useState('');
+  const [featuredCoursesRetry, setFeaturedCoursesRetry] = useState(0);
 
   // Scroll to hash element on load / hash change
   useEffect(() => {
@@ -47,6 +51,25 @@ export const LandingPage: React.FC = () => {
       }
     }
   }, [location]);
+
+  useEffect(() => {
+    let active = true;
+    void getCoursesPage({ page: 1, pageSize: 4, sortBy: 'most-popular' })
+      .then(({ courses }) => {
+        if (active) setFeaturedCourses(courses);
+      })
+      .catch((error: unknown) => {
+        if (active) {
+          setFeaturedCourses([]);
+          setFeaturedCoursesError(error instanceof Error ? error.message : 'Kursus pilihan tidak dapat dimuat.');
+        }
+      })
+      .finally(() => {
+        if (active) setIsLoadingFeatured(false);
+      });
+
+    return () => { active = false; };
+  }, [featuredCoursesRetry]);
 
   const categories = [
     { name: 'Technology', count: 24, icon: <Terminal className="w-6 h-6 text-blue" /> },
@@ -146,7 +169,7 @@ export const LandingPage: React.FC = () => {
                 <Button
                   variant="outline"
                   size="lg"
-                  onClick={() => navigate('/courses/web-development-bootcamp-2025')}
+                  onClick={() => navigate(featuredCourses[0] ? `/courses/${featuredCourses[0].slug}` : '/courses')}
                   leftIcon={<Play className="w-4 h-4 text-orange fill-orange" />}
                 >
                   Pelajari Lebih Lanjut
@@ -248,11 +271,34 @@ export const LandingPage: React.FC = () => {
             </p>
           </div>
 
-          {/* 4 Course cards row */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-12">
-            {featuredCourses.map((course) => (
-              <CourseCard key={course.id} course={course} showPrice />
-            ))}
+          <div className="mb-12">
+            {isLoadingFeatured ? (
+              <p role="status" className="py-10 text-center text-sm text-slate-500">Memuat kursus pilihan...</p>
+            ) : featuredCoursesError ? (
+              <div role="alert" className="mx-auto max-w-xl rounded-xl border border-red/20 bg-red/5 p-4 text-center text-sm text-red">
+                <p>{featuredCoursesError}</p>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="mt-3"
+                  onClick={() => {
+                    setFeaturedCoursesError('');
+                    setIsLoadingFeatured(true);
+                    setFeaturedCoursesRetry((count) => count + 1);
+                  }}
+                >
+                  Coba lagi
+                </Button>
+              </div>
+            ) : featuredCourses.length ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                {featuredCourses.map((course) => (
+                  <CourseCard key={course.id} course={course} showPrice />
+                ))}
+              </div>
+            ) : (
+              <p className="py-10 text-center text-sm text-slate-500">Belum ada kursus yang diterbitkan.</p>
+            )}
           </div>
 
           {/* Centered navy "View All Courses →" button */}
