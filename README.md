@@ -39,6 +39,19 @@ Never put `SUPABASE_SERVICE_ROLE_KEY` in `.env.local`, Vercel, or any `VITE_*` v
 
 Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` as Vercel environment variables and redeploy after configuring them. The SPA route rewrite is in `vercel.json`.
 
+### Demo quick login
+
+The login page provides one-click access to the seeded admin, three instructor, and six participant accounts. It uses a Supabase Edge Function to issue a one-time magic-link token; account passwords and the service-role key are never sent to the browser. These are shared demo accounts, and changes made while signed in are saved to the connected Supabase project. Anyone who knows the function URL and a demo account ID can request a token: the `Origin` check only controls browser CORS and is not authentication. Never use these accounts with production data or store sensitive information in them.
+
+Deploy the function and allow only the local/Vercel origins used for evaluation:
+
+```powershell
+supabase functions deploy demo-login --no-verify-jwt
+supabase secrets set DEMO_LOGIN_ALLOWED_ORIGINS="http://localhost:5173,https://<your-vercel-domain>"
+```
+
+Apply migration `0015_demo_login_accounts.sql` and rerun the seed script to associate the fixed demo IDs with their profiles. The function looks up only profiles with a seeded demo ID through a restricted database RPC, and rejects inactive accounts or mismatched emails/roles. Replace `<your-vercel-domain>` with the deployed site's exact hostname. Add any Vercel preview hostname that should show the login buttons. Do not put the service-role key in Vercel or a `VITE_*` variable.
+
 ### Current backend implementation status
 
 The core Supabase-backed authentication, course, learning, quiz, and admin flows are implemented. The application is not yet a complete implementation of every PRD item; see the remaining limitations below.

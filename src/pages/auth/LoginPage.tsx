@@ -5,11 +5,12 @@ import { AuthSplitLayout } from '../../components/layout/AuthSplitLayout';
 import { Card, Input, Button, Alert, Checkbox } from '../../components/ui';
 import { useAuth } from '../../context/AuthContext';
 import { UserRole } from '../../types';
+import { demoAccountGroups } from '../../config/demoAccounts';
 
 export const LoginPage: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const { login, isConfigured } = useAuth();
+  const { login, loginWithDemoAccount, isConfigured } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -31,6 +32,19 @@ export const LoginPage: React.FC = () => {
       navigate(safeReturnTo, { replace: true });
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : 'Gagal masuk. Silakan coba kembali.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleDemoLogin = async (accountId: (typeof demoAccountGroups)[number]['accounts'][number]['id']) => {
+    setIsLoading(true);
+    setErrorMessage(null);
+    try {
+      const role = await loginWithDemoAccount(accountId);
+      navigate(getDashboardPath(role), { replace: true });
+    } catch (error) {
+      setErrorMessage(error instanceof Error ? error.message : 'Login demo gagal. Silakan coba kembali.');
     } finally {
       setIsLoading(false);
     }
@@ -118,6 +132,40 @@ export const LoginPage: React.FC = () => {
             Masuk
           </Button>
         </form>
+
+        {isConfigured && (
+          <section aria-label="Login cepat akun demo" className="mt-6 border-t border-border pt-5">
+            <div className="mb-4 text-center">
+              <h2 className="text-sm font-bold text-text-heading">Akses cepat untuk penilaian</h2>
+              <p className="mt-1 text-xs text-slate-500">Pilih akun demo untuk langsung masuk tanpa mengetik kredensial.</p>
+            </div>
+            <div className="space-y-4">
+              {demoAccountGroups.map((group) => (
+                <div key={group.label}>
+                  <h3 className="mb-2 text-[11px] font-bold uppercase tracking-wide text-slate-500">{group.label}</h3>
+                  <div className={`grid gap-2 ${group.label === 'Admin' ? 'grid-cols-1' : 'grid-cols-2 sm:grid-cols-3'}`}>
+                    {group.accounts.map((account) => (
+                      <Button
+                        key={account.id}
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        disabled={isLoading}
+                        onClick={() => void handleDemoLogin(account.id)}
+                        className="w-full"
+                      >
+                        {account.label}
+                      </Button>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+            <p className="mt-4 text-center text-[11px] leading-relaxed text-slate-400">
+              Akun demo berbagi data penilaian. Perubahan yang dibuat saat masuk akan tersimpan.
+            </p>
+          </section>
+        )}
 
         <p className="text-center text-xs text-slate-500 mt-6">
           Belum memiliki akun?{' '}

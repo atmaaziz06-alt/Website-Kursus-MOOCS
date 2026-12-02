@@ -19,6 +19,7 @@ interface ProfileRow {
   avatar_path: string | null;
   preferences: Json;
   is_active: boolean;
+  demo_account_id: string | null;
   created_at: string;
 }
 

@@ -4,6 +4,7 @@ import { User, UserRole } from '../types';
 import { getErrorMessage } from '../lib/errors';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import { setRememberSession } from '../lib/sessionStorage';
+import type { DemoAccountId } from '../config/demoAccounts';
 
 interface AuthContextType {
   user: User | null;
@@ -13,6 +14,7 @@ interface AuthContextType {
   isConfigured: boolean;
   authError: string | null;
   login: (email: string, password: string, rememberMe: boolean) => Promise<UserRole>;
+  loginWithDemoAccount: (accountId: DemoAccountId) => Promise<UserRole>;
   register: (
     email: string,
     password: string,
@@ -142,6 +144,36 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return profile.role;
   };
 
+  const loginWithDemoAccount = async (accountId: DemoAccountId) => {
+    if (!supabase) throw new Error(configurationMessage);
+    const { data: linkData, error: linkError } = await supabase.functions.invoke<{ tokenHash: string }>(
+      'demo-login',
+      { body: { accountId } },
+    );
+    if (linkError) throw new Error(getErrorMessage(linkError));
+    if (!linkData?.tokenHash) throw new Error('Tautan masuk demo tidak berhasil dibuat.');
+
+    setRememberSession(true);
+    const { data, error } = await supabase.auth.verifyOtp({
+      token_hash: linkData.tokenHash,
+      type: 'magiclink',
+    });
+    if (error) throw new Error(getErrorMessage(error));
+    if (!data.user) throw new Error('Sesi akun demo tidak berhasil dibuat.');
+
+    const { data: profile, error: profileError } = await supabase
+      .from('profiles')
+      .select('role, is_active')
+      .eq('id', data.user.id)
+      .maybeSingle();
+    if (profileError) throw new Error(getErrorMessage(profileError));
+    if (!profile || !profile.is_active || !isUserRole(profile.role)) {
+      await supabase.auth.signOut();
+      throw new Error('Profil akun demo tidak aktif atau belum disiapkan.');
+    }
+    return profile.role;
+  };
+
   const register = async (
     email: string,
     password: string,
@@ -191,6 +223,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         isConfigured: isSupabaseConfigured,
         authError,
         login,
+        loginWithDemoAccount,
         register,
         logout,
         resetPassword,

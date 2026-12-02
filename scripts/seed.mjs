@@ -11,19 +11,19 @@ const envPath = resolve(root, '.env.seed.local');
 const isDryRun = process.argv.includes('--dry-run');
 
 const instructors = [
-  { email: 'pengajar1@eduspace.test', name: 'Nadia Pratama', role: 'instructor' },
-  { email: 'pengajar2@eduspace.test', name: 'Bima Santoso', role: 'instructor' },
-  { email: 'pengajar3@eduspace.test', name: 'Sari Wulandari', role: 'instructor' },
+  { demoAccountId: 'instructor-1', email: 'pengajar1@eduspace.test', name: 'Nadia Pratama', role: 'instructor' },
+  { demoAccountId: 'instructor-2', email: 'pengajar2@eduspace.test', name: 'Bima Santoso', role: 'instructor' },
+  { demoAccountId: 'instructor-3', email: 'pengajar3@eduspace.test', name: 'Sari Wulandari', role: 'instructor' },
 ];
 const participants = [
-  { email: 'peserta1@eduspace.test', name: 'Raka Wijaya', role: 'participant' },
-  { email: 'peserta2@eduspace.test', name: 'Dewi Anggraini', role: 'participant' },
-  { email: 'peserta3@eduspace.test', name: 'Fajar Ramadhan', role: 'participant' },
-  { email: 'peserta4@eduspace.test', name: 'Intan Permata', role: 'participant' },
-  { email: 'peserta5@eduspace.test', name: 'Yoga Saputra', role: 'participant' },
-  { email: 'peserta6@eduspace.test', name: 'Maya Lestari', role: 'participant' },
+  { demoAccountId: 'participant-1', email: 'peserta1@eduspace.test', name: 'Raka Wijaya', role: 'participant' },
+  { demoAccountId: 'participant-2', email: 'peserta2@eduspace.test', name: 'Dewi Anggraini', role: 'participant' },
+  { demoAccountId: 'participant-3', email: 'peserta3@eduspace.test', name: 'Fajar Ramadhan', role: 'participant' },
+  { demoAccountId: 'participant-4', email: 'peserta4@eduspace.test', name: 'Intan Permata', role: 'participant' },
+  { demoAccountId: 'participant-5', email: 'peserta5@eduspace.test', name: 'Yoga Saputra', role: 'participant' },
+  { demoAccountId: 'participant-6', email: 'peserta6@eduspace.test', name: 'Maya Lestari', role: 'participant' },
 ];
-const adminAccount = { email: 'admin@eduspace.test', name: 'Admin EduSpace', role: 'admin' };
+const adminAccount = { demoAccountId: 'admin', email: 'admin@eduspace.test', name: 'Admin EduSpace', role: 'admin' };
 
 const courseSeeds = [
   {
@@ -248,6 +248,7 @@ async function ensureUsers(client, seedPassword) {
       role: account.role,
       instructor_requested: false,
       is_active: true,
+      demo_account_id: account.demoAccountId,
       avatar_path: `${user.id}/avatar.png`,
     }, { onConflict: 'id' });
     if (error) throw new Error(`Gagal menyiapkan profil ${account.email}: ${error.message}`);
