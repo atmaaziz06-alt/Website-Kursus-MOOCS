@@ -126,7 +126,7 @@ export const StudentDashboard: React.FC = () => {
                 </div>
 
                 <h1 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight mb-2">
-                  Selamat datang kembali, {user?.name?.split(' ')[0] || 'Peserta'}! 👋
+                  Selamat datang kembali, {user?.name?.split(' ')[0] || 'Peserta'}!
                 </h1>
 
                 <p className="text-slate-200 text-xs sm:text-sm leading-relaxed mb-6 max-w-xl">
